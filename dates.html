@@ -10,6 +10,8 @@
   </style>
 <link rel="stylesheet" href="assets/fonts.css">
 <link rel="stylesheet" href="assets/app.css">
+<style>html:not(.sd-ready){visibility:hidden}</style>
+<script>setTimeout(function(){document.documentElement.classList.add("sd-ready")},10000)</script>
 </head>
 <body class="bg-surface text-on-surface font-body antialiased">
   <div class="relative min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
@@ -239,8 +241,12 @@
     </main>
   </div>
 
-  <script src="assets/panchang.js"></script>
+  <script src="assets/config.js"></script>
+<script src="assets/supabase.js"></script>
+<script src="assets/client.js"></script>
+<script src="assets/panchang.js"></script>
+<script src="assets/sync-core.js"></script>
 <script src="assets/app.js"></script>
-<script src="assets/pages.js"></script>
+<script src="assets/sync.js" data-page="assets/pages.js"></script>
 
 </body></html>

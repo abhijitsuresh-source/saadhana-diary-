@@ -1,0 +1,14 @@
+{
+  "name": "sadhana-diaries-tests",
+  "private": true,
+  "scripts": {
+    "db": "bash db/start.sh",
+    "test": "node --test --test-concurrency=1"
+  },
+  "devDependencies": {
+    "@supabase/supabase-js": "^2.45.0",
+    "jose": "^5.9.0",
+    "jsdom": "^25.0.0",
+    "pg": "^8.12.0"
+  }
+}

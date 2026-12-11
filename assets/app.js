@@ -1,6 +1,5 @@
-/* Shared data and panchang helpers. Diary data stays in this browser for now. */
+/* Shared data and panchang helpers. Loading and saving the diary is handled by sync.js. */
 (function () {
-  const KEY = 'sadhana-diaries:v1';
   const CITIES = { 'new delhi': [28.6139, 77.209], delhi: [28.6139, 77.209], dehradun: [30.3165, 78.0322],
     haridwar: [29.9457, 78.1642], varanasi: [25.3176, 82.9739], mumbai: [19.076, 72.8777], pune: [18.5204, 73.8567],
     bengaluru: [12.9716, 77.5946], chennai: [13.0827, 80.2707], hyderabad: [17.385, 78.4867],
@@ -8,14 +7,12 @@
   const SHUKLA = ['Pratipada','Dwitiya','Tritiya','Chaturthi','Panchami','Shashthi','Saptami','Ashtami','Navami','Dashami','Ekadashi','Dwadashi','Trayodashi','Chaturdashi'];
   const TITHIS = [...SHUKLA.map(n => 'Shukla ' + n), 'Purnima', ...SHUKLA.map(n => 'Krishna ' + n), 'Amavasya'];
 
-  let memory = null;
-  let current = null;
-  const load = () => (current = read());
-  const read = () => {
-    const empty = { sadhanas: [], logs: {}, entries: [], times: {}, profile: {} };
-    try { return Object.assign(empty, JSON.parse(localStorage.getItem(KEY) || '{}')); }
-    catch (e) { return memory || empty; }
-  };
+  /* The diary lives in memory. sync.js loads it before any page script runs and saves every change
+     (to the account, with a copy on this device). */
+  const blank = () => ({ sadhanas: [], logs: {}, entries: [], times: {}, profile: {} });
+  let current = blank();
+  const load = () => current;
+  const attach = data => (current = Object.assign(blank(), data));
   const total = (s, data) => {
     const ids = new Set(s.practices.map(p => p.id));
     let n = 0;
@@ -32,9 +29,7 @@
       else if (s.autoDone) { delete s.completedOn; delete s.autoDone; }
     });
     current = data;
-    memory = data;
-    try { localStorage.setItem(KEY, JSON.stringify(data)); }
-    catch (e) { alert('This browser could not save your entry.'); }
+    if (window.SD && SD.persist) SD.persist(data);
   };
 
   const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
@@ -59,7 +54,7 @@
     (!s.completedOn || date <= s.completedOn) && (!s.tithis || !s.tithis.length || tithiHit(s, date));
   const finished = s => !!s.completedOn || (!!s.endDate && s.endDate < today());
 
-  window.SD = { load, save, today, addDays, between, fmtDate, clock, cityKey, day, due, total, finished, CITIES, TITHIS,
+  window.SD = { load, save, attach, today, addDays, between, fmtDate, clock, cityKey, day, due, total, finished, CITIES, TITHIS,
     newId: () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8) };
 })();
 
@@ -86,10 +81,10 @@ SD.dictation = function (button, textarea, hint) {
   return { start, stop };
 };
 
-/* The sadhak's own background artwork, on every page. */
-(function () {
+/* The sadhak's own background artwork, on every page. Called once the diary has loaded. */
+SD.applyBackground = function () {
   const p = SD.load().profile, img = document.querySelector('div[aria-hidden="true"] > img');
   if (!img || document.getElementById('prof-bg-preview')) return;
   if (p.bgImage) img.src = p.bgImage;
   if (p.bgTransparency) { img.classList.remove('opacity-45'); img.style.opacity = Math.max(0.1, Math.min(0.65, (100 - p.bgTransparency) / 100)); }
-})();
+};
