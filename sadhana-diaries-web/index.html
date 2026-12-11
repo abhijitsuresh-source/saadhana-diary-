@@ -1,0 +1,722 @@
+<!DOCTYPE html><html lang="en" data-scribe-recorder-ready="true"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sadhana Diaries — Web Home (Calendar View)</title>
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+  </style>
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="relative min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Background Devotional Artwork -->
+    <div aria-hidden="true" class="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+      <img src="https://lh3.googleusercontent.com/aida/ALJJyrDh60Gh0CCJj5zJjPXEM3FzRBmiUBfIyFOOPyn23pD9L9noDOQBgEuwI3ENSBLoGv8G0pY6Ix_hStsmm4OBzADpxf0FM6mjtPfMOAib8gJ8pWFBqEqeNdiIUHtUGYVgGLbWu6HqoQMXhbELqH3GjuSagE281ddABF-HvEDQc6hUW8PdURKsAGSjBnlFvGMe_QYmmVpX6H1IE9PftN8dDDptHuLeXPd6uacU1EQKbsO98NwFOtVxox34oJs" alt class="w-full h-full object-cover object-center opacity-45">
+    </div>
+
+    <!-- Top Website Navigation Bar -->
+    <header class="sticky top-0 z-20 bg-surface/80 border-b border-outline-variant">
+      <div class="max-w-6xl mx-auto px-xl py-md flex items-center justify-between gap-lg">
+        <div class="flex items-center gap-2xl">
+          <a href="#today" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface shrink-0">
+            Saadhana Diary<br></a>
+          <nav aria-label="Primary navigation" class="flex items-center gap-sm">
+            <a href="#today" aria-current="page" class="px-md py-xs rounded bg-primary-soft text-on-primary-soft">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Today</span>
+            </a>
+            <a href="sankalpas.html" class="px-md py-xs rounded text-on-surface-variant hover:bg-surface-container-low transition-colors duration-state-change">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Sankalpas</span>
+            </a>
+            <a href="dates.html" class="px-md py-xs rounded text-on-surface-variant hover:bg-surface-container-low transition-colors duration-state-change">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Dates</span>
+            </a>
+            <a href="history.html" class="px-md py-xs rounded text-on-surface-variant hover:bg-surface-container-low transition-colors duration-state-change">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">History<br></span>
+            </a>
+          </nav>
+        </div>
+
+        <div class="flex items-center gap-sm shrink-0">
+          <!-- PRIORITY 2: Single "+ New entry" Trigger -->
+          <button id="open-new-entry-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="shrink-0 whitespace-nowrap inline-flex items-center justify-center gap-xs px-lg py-sm rounded bg-primary text-on-primary hover:bg-primary-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">New entry</span>
+          </button>
+          <button id="open-profile-btn" type="button" aria-label="Open sadhak profile" class="w-9 h-9 rounded-full bg-surface-container-low border border-outline-variant text-on-surface hover:bg-surface-container transition-colors duration-state-change inline-flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">person</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="relative z-10 flex-1 max-w-6xl w-full mx-auto px-xl py-xl flex flex-col gap-xl">
+
+      <!-- Date & Tithi Page Header -->
+      <section class="flex flex-wrap items-end justify-between gap-md pb-lg border-b border-outline-variant">
+        <div>
+          <h1 data-design-text-token="display-lg" class="font-headline text-display-lg text-on-surface text-balance">
+            Thursday, 10 December 2026
+          </h1>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant mt-xs">
+            Tithi: [Tithi placeholder] · Timings: [Sunrise – Sunset placeholder]
+          </p>
+        </div>
+        <span id="daily-summary-text" data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant tabular-nums">
+          0 of 5 practices done
+        </span>
+      </section>
+
+      <!-- Two-Column Desktop Workspace -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-xl items-start">
+
+        <!-- PRIORITY 1: Update Daily Progress (7 columns) -->
+        <section aria-labelledby="today-progress-heading" class="lg:col-span-7 flex flex-col gap-lg">
+          <div class="flex items-baseline justify-between gap-sm">
+            <h2 id="today-progress-heading" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">
+              Today’s Saadhana</h2>
+            
+          </div>
+
+          <!-- Early Morning Card (shown when a sadhana is scheduled before Morning Sandhya) -->
+          <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" data-sitting="early-morning" data-sitting-time class="hidden bg-surface-container-lowest/85 border border-outline-variant rounded-md p-lg flex flex-col gap-md">
+            <header class="flex items-center justify-between gap-md pb-md border-b border-outline-variant">
+              <div>
+                <div class="flex flex-wrap items-baseline gap-x-sm gap-y-0.5">
+                  <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Early morning</h3>
+                  <span data-design-text-token="mono-md" class="font-mono text-mono-md text-secondary tabular-nums">4:42 – 5:30 AM</span>
+                </div>
+                <p data-design-text-token="body-sm" class="sitting-subtitle font-body text-body-sm text-on-surface-variant">
+                  Brahma muhurta · 0 practices
+                </p>
+              </div>
+              <div class="flex items-center gap-sm shrink-0">
+                <button type="button" data-sitting-time-btn="early-morning" class="inline-flex items-center gap-xs px-sm py-xs rounded bg-surface-container-low text-on-surface-variant border border-outline-variant hover:bg-surface-container transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">schedule</span>
+                  <span data-design-text-token="body-sm" class="sitting-time-label font-body text-body-sm tabular-nums">Add time</span>
+                </button>
+                <button type="button" data-complete-sitting="early-morning" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="shrink-0 whitespace-nowrap inline-flex items-center justify-center gap-xs px-md py-xs rounded-full bg-primary-soft text-on-primary-soft border border-outline-variant hover:bg-surface-variant transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">done_all</span>
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg">Complete sitting</span>
+                </button>
+              </div>
+            </header>
+            <div class="sitting-list flex flex-col divide-y divide-outline-variant"></div>
+          </article>
+
+          <!-- Morning Sandhya Card -->
+          <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" data-sitting="morning" data-sitting-time class="bg-surface-container-lowest/85 border border-outline-variant rounded-md p-lg flex flex-col gap-md">
+            <header class="flex items-center justify-between gap-md pb-md border-b border-outline-variant">
+              <div>
+                <div class="flex flex-wrap items-baseline gap-x-sm gap-y-0.5">
+                  <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Morning</h3>
+                  <span data-design-text-token="mono-md" class="font-mono text-mono-md text-secondary tabular-nums">Sunrise 6:18 AM</span>
+                </div>
+                <p data-design-text-token="body-sm" class="sitting-subtitle font-body text-body-sm text-on-surface-variant">
+                  Pratah sandhya · 3 practices
+                </p>
+              </div>
+              <div class="flex items-center gap-sm shrink-0">
+                <button type="button" data-sitting-time-btn="morning" class="inline-flex items-center gap-xs px-sm py-xs rounded bg-surface-container-low text-on-surface-variant border border-outline-variant hover:bg-surface-container transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">schedule</span>
+                  <span data-design-text-token="body-sm" class="sitting-time-label font-body text-body-sm tabular-nums">Add time</span>
+                </button>
+                <button type="button" data-complete-sitting="morning" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="shrink-0 whitespace-nowrap inline-flex items-center justify-center gap-xs px-md py-xs rounded-full bg-primary-soft text-on-primary-soft border border-outline-variant hover:bg-surface-variant transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">done_all</span>
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg">Complete sitting</span>
+                </button>
+              </div>
+            </header>
+
+            <div class="sitting-list flex flex-col divide-y divide-outline-variant">
+              <div class="py-md first:pt-0 last:pb-0 flex items-center justify-between gap-md" data-practice-row="morning-gayatri" data-target="108" data-current="108" data-unit="mala" data-mala-size="108" data-tag="Sankalpa" data-scheduled-time="06:00" data-status="pending" data-time>
+                <label data-component-id="checkbox-standard" data-component-type="checkbox" data-component-variant="standard" class="flex items-center gap-md cursor-pointer flex-1 min-w-0">
+                  <input type="checkbox" class="practice-check w-5 h-5 rounded-full border-outline text-primary focus:ring-primary">
+                  <div class="min-w-0">
+                    <span data-design-text-token="body-md" class="practice-name font-body text-body-md text-on-surface block">Gayatri japa</span>
+                    <span data-design-text-token="body-sm" class="practice-status font-body text-body-sm text-on-surface-variant block">Target 1 mala (108) · Sankalpa</span>
+                  </div>
+                </label>
+                <div class="flex items-center gap-sm shrink-0">
+                  <button type="button" data-practice-time-btn class="inline-flex items-center gap-xs px-sm py-xs rounded bg-surface-container-low text-on-surface-variant border border-outline-variant hover:bg-surface-container transition-colors duration-state-change" aria-label="Set time for Gayatri japa">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">schedule</span>
+                    <span data-design-text-token="body-sm" class="practice-time-label font-body text-body-sm tabular-nums">6:00 AM</span>
+                  </button>
+                  <span data-design-text-token="mono-md" class="practice-count font-mono text-mono-md text-on-surface tabular-nums whitespace-nowrap px-sm py-xs rounded bg-surface-container-low">1 mala</span>
+                  <button type="button" class="adjust-btn inline-flex items-center gap-xs px-sm py-xs rounded bg-surface-container-low text-on-surface-variant border border-outline-variant hover:bg-surface-container" aria-label="Adjust count, time, or skip Gayatri japa">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">tune</span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm">Adjust</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="py-md first:pt-0 last:pb-0 flex items-center justify-between gap-md" data-practice-row="morning-hanuman" data-target="1" data-current="1" data-unit="count" data-mala-size="108" data-tag="Daily" data-scheduled-time="06:20" data-status="pending" data-time>
+                <label data-component-id="checkbox-standard" data-component-type="checkbox" data-component-variant="standard" class="flex items-center gap-md cursor-pointer flex-1 min-w-0">
+                  <input type="checkbox" class="practice-check w-5 h-5 rounded-full border-outline text-primary focus:ring-primary">
+                  <div class="min-w-0">
+                    <span data-design-text-token="body-md" class="practice-name font-body text-body-md text-on-surface block">Hanuman Chalisa</span>
+                    <span data-design-text-token="body-sm" class="practice-status font-body text-body-sm text-on-surface-variant block">Target 1 · Daily</span>
+                  </div>
+                </label>
+                <div class="flex items-center gap-sm shrink-0">
+                  <button type="button" data-practice-time-btn class="inline-flex items-center gap-xs px-sm py-xs rounded bg-surface-container-low text-on-surface-variant border border-outline-variant hover:bg-surface-container transition-colors duration-state-change" aria-label="Set time for Hanuman Chalisa">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">schedule</span>
+                    <span data-design-text-token="body-sm" class="practice-time-label font-body text-body-sm tabular-nums">6:20 AM</span>
+                  </button>
+                  <span data-design-text-token="mono-md" class="practice-count font-mono text-mono-md text-on-surface tabular-nums px-sm py-xs rounded bg-surface-container-low">1</span>
+                  <button type="button" class="adjust-btn inline-flex items-center gap-xs px-sm py-xs rounded bg-surface-container-low text-on-surface-variant border border-outline-variant hover:bg-surface-container" aria-label="Adjust count, time, or skip Hanuman Chalisa">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">tune</span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm">Adjust</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="py-md first:pt-0 last:pb-0 flex items-center justify-between gap-md" data-practice-row="morning-mrityunjaya" data-target="108" data-current="108" data-unit="mala" data-mala-size="108" data-tag="Purpose-specific" data-scheduled-time="07:00" data-status="pending" data-time>
+                <label data-component-id="checkbox-standard" data-component-type="checkbox" data-component-variant="standard" class="flex items-center gap-md cursor-pointer flex-1 min-w-0">
+                  <input type="checkbox" class="practice-check w-5 h-5 rounded-full border-outline text-primary focus:ring-primary">
+                  <div class="min-w-0">
+                    <span data-design-text-token="body-md" class="practice-name font-body text-body-md text-on-surface block">Maha Mrityunjaya japa</span>
+                    <span data-design-text-token="body-sm" class="practice-status font-body text-body-sm text-on-surface-variant block">Target 1 mala (108) · Purpose-specific</span>
+                  </div>
+                </label>
+                <div class="flex items-center gap-sm shrink-0">
+                  <button type="button" data-practice-time-btn class="inline-flex items-center gap-xs px-sm py-xs rounded bg-surface-container-low text-on-surface-variant border border-outline-variant hover:bg-surface-container transition-colors duration-state-change" aria-label="Set time for Maha Mrityunjaya japa">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">schedule</span>
+                    <span data-design-text-token="body-sm" class="practice-time-label font-body text-body-sm tabular-nums">7:00 AM</span>
+                  </button>
+                  <span data-design-text-token="mono-md" class="practice-count font-mono text-mono-md text-on-surface tabular-nums whitespace-nowrap px-sm py-xs rounded bg-surface-container-low">1 mala</span>
+                  <button type="button" class="adjust-btn inline-flex items-center gap-xs px-sm py-xs rounded bg-surface-container-low text-on-surface-variant border border-outline-variant hover:bg-surface-container" aria-label="Adjust count, time, or skip Maha Mrityunjaya japa">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">tune</span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm">Adjust</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Abhijit Muhurta / Midday Card -->
+          <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" data-sitting="abhijit" data-sitting-time class="bg-surface-container-lowest/85 border border-outline-variant rounded-md p-lg flex flex-col gap-md">
+            <header class="flex items-center justify-between gap-md pb-md border-b border-outline-variant">
+              <div>
+                <div class="flex flex-wrap items-baseline gap-x-sm gap-y-0.5">
+                  <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Abhijit Muhurta</h3>
+                  <span data-design-text-token="mono-md" class="font-mono text-mono-md text-secondary tabular-nums">11:48 AM – 12:36 PM</span>
+                </div>
+                <p data-design-text-token="body-sm" class="sitting-subtitle font-body text-body-sm text-on-surface-variant">
+                  Midday · 1 practice
+                </p>
+              </div>
+              <div class="flex items-center gap-sm shrink-0">
+                <button type="button" data-sitting-time-btn="abhijit" class="inline-flex items-center gap-xs px-sm py-xs rounded bg-surface-container-low text-on-surface-variant border border-outline-variant hover:bg-surface-container transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">schedule</span>
+                  <span data-design-text-token="body-sm" class="sitting-time-label font-body text-body-sm tabular-nums">Add time</span>
+                </button>
+                <button type="button" data-complete-sitting="abhijit" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="shrink-0 whitespace-nowrap inline-flex items-center justify-center gap-xs px-md py-xs rounded-full bg-primary-soft text-on-primary-soft border border-outline-variant hover:bg-surface-variant transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">done_all</span>
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg">Complete sitting</span>
+                </button>
+              </div>
+            </header>
+
+            <div class="sitting-list flex flex-col divide-y divide-outline-variant">
+              <div class="py-md first:pt-0 last:pb-0 flex items-center justify-between gap-md" data-practice-row="abhijit-gita" data-target="1" data-current="1" data-unit="count" data-mala-size="108" data-tag="Festival / season" data-scheduled-time="12:00" data-status="pending" data-time>
+                <label data-component-id="checkbox-standard" data-component-type="checkbox" data-component-variant="standard" class="flex items-center gap-md cursor-pointer flex-1 min-w-0">
+                  <input type="checkbox" class="practice-check w-5 h-5 rounded-full border-outline text-primary focus:ring-primary">
+                  <div class="min-w-0">
+                    <span data-design-text-token="body-md" class="practice-name font-body text-body-md text-on-surface block">Margashirsha Gita Parayana</span>
+                    <span data-design-text-token="body-sm" class="practice-status font-body text-body-sm text-on-surface-variant block">Target 1 · Festival / season</span>
+                  </div>
+                </label>
+                <div class="flex items-center gap-sm shrink-0">
+                  <button type="button" data-practice-time-btn class="inline-flex items-center gap-xs px-sm py-xs rounded bg-surface-container-low text-on-surface-variant border border-outline-variant hover:bg-surface-container transition-colors duration-state-change" aria-label="Set time for Margashirsha Gita Parayana">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">schedule</span>
+                    <span data-design-text-token="body-sm" class="practice-time-label font-body text-body-sm tabular-nums">12:00 PM</span>
+                  </button>
+                  <span data-design-text-token="mono-md" class="practice-count font-mono text-mono-md text-on-surface tabular-nums px-sm py-xs rounded bg-surface-container-low">1</span>
+                  <button type="button" class="adjust-btn inline-flex items-center gap-xs px-sm py-xs rounded bg-surface-container-low text-on-surface-variant border border-outline-variant hover:bg-surface-container" aria-label="Adjust count, time, or skip Margashirsha Gita Parayana">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">tune</span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm">Adjust</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Evening Sandhya Card -->
+          <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" data-sitting="evening" data-sitting-time class="bg-surface-container-lowest/85 border border-outline-variant rounded-md p-lg flex flex-col gap-md">
+            <header class="flex items-center justify-between gap-md pb-md border-b border-outline-variant">
+              <div>
+                <div class="flex flex-wrap items-baseline gap-x-sm gap-y-0.5">
+                  <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Evening</h3>
+                  <span data-design-text-token="mono-md" class="font-mono text-mono-md text-secondary tabular-nums">Sunset 5:42 PM</span>
+                </div>
+                <p data-design-text-token="body-sm" class="sitting-subtitle font-body text-body-sm text-on-surface-variant">
+                  Sayam sandhya · 1 practice
+                </p>
+              </div>
+              <div class="flex items-center gap-sm shrink-0">
+                <button type="button" data-sitting-time-btn="evening" class="inline-flex items-center gap-xs px-sm py-xs rounded bg-surface-container-low text-on-surface-variant border border-outline-variant hover:bg-surface-container transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">schedule</span>
+                  <span data-design-text-token="body-sm" class="sitting-time-label font-body text-body-sm tabular-nums">Add time</span>
+                </button>
+                <button type="button" data-complete-sitting="evening" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="shrink-0 whitespace-nowrap inline-flex items-center justify-center gap-xs px-md py-xs rounded-full bg-primary-soft text-on-primary-soft border border-outline-variant hover:bg-surface-variant transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">done_all</span>
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg">Complete sitting</span>
+                </button>
+              </div>
+            </header>
+
+            <div class="sitting-list flex flex-col divide-y divide-outline-variant">
+              <div class="py-md first:pt-0 last:pb-0 flex items-center justify-between gap-md" data-practice-row="evening-shivaya" data-target="108" data-current="108" data-unit="mala" data-mala-size="108" data-tag="Daily" data-scheduled-time="18:30" data-status="pending" data-time>
+                <label data-component-id="checkbox-standard" data-component-type="checkbox" data-component-variant="standard" class="flex items-center gap-md cursor-pointer flex-1 min-w-0">
+                  <input type="checkbox" class="practice-check w-5 h-5 rounded-full border-outline text-primary focus:ring-primary">
+                  <div class="min-w-0">
+                    <span data-design-text-token="body-md" class="practice-name font-body text-body-md text-on-surface block">Om Namah Shivaya japa</span>
+                    <span data-design-text-token="body-sm" class="practice-status font-body text-body-sm text-on-surface-variant block">Target 1 mala (108) · Daily</span>
+                  </div>
+                </label>
+                <div class="flex items-center gap-sm shrink-0">
+                  <button type="button" data-practice-time-btn class="inline-flex items-center gap-xs px-sm py-xs rounded bg-surface-container-low text-on-surface-variant border border-outline-variant hover:bg-surface-container transition-colors duration-state-change" aria-label="Set time for Om Namah Shivaya japa">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">schedule</span>
+                    <span data-design-text-token="body-sm" class="practice-time-label font-body text-body-sm tabular-nums">6:30 PM</span>
+                  </button>
+                  <span data-design-text-token="mono-md" class="practice-count font-mono text-mono-md text-on-surface tabular-nums whitespace-nowrap px-sm py-xs rounded bg-surface-container-low">1 mala</span>
+                  <button type="button" class="adjust-btn inline-flex items-center gap-xs px-sm py-xs rounded bg-surface-container-low text-on-surface-variant border border-outline-variant hover:bg-surface-container" aria-label="Adjust count, time, or skip Om Namah Shivaya japa">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">tune</span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm">Adjust</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Night Card (shown when a sadhana is scheduled at night) -->
+          <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" data-sitting="night" data-sitting-time class="hidden bg-surface-container-lowest/85 border border-outline-variant rounded-md p-lg flex flex-col gap-md">
+            <header class="flex items-center justify-between gap-md pb-md border-b border-outline-variant">
+              <div>
+                <div class="flex flex-wrap items-baseline gap-x-sm gap-y-0.5">
+                  <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Night</h3>
+                  <span data-design-text-token="mono-md" class="font-mono text-mono-md text-secondary tabular-nums">Nishita 11:36 PM – 12:24 AM</span>
+                </div>
+                <p data-design-text-token="body-sm" class="sitting-subtitle font-body text-body-sm text-on-surface-variant">
+                  Ratri · 0 practices
+                </p>
+              </div>
+              <div class="flex items-center gap-sm shrink-0">
+                <button type="button" data-sitting-time-btn="night" class="inline-flex items-center gap-xs px-sm py-xs rounded bg-surface-container-low text-on-surface-variant border border-outline-variant hover:bg-surface-container transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">schedule</span>
+                  <span data-design-text-token="body-sm" class="sitting-time-label font-body text-body-sm tabular-nums">Add time</span>
+                </button>
+                <button type="button" data-complete-sitting="night" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="shrink-0 whitespace-nowrap inline-flex items-center justify-center gap-xs px-md py-xs rounded-full bg-primary-soft text-on-primary-soft border border-outline-variant hover:bg-surface-variant transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">done_all</span>
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg">Complete sitting</span>
+                </button>
+              </div>
+            </header>
+            <div class="sitting-list flex flex-col divide-y divide-outline-variant"></div>
+          </article>
+        </section>
+
+        <!-- PRIORITY 3: Ongoing & Upcoming Sadhanas (5 columns — Calendar Variant) -->
+        <section aria-labelledby="calendar-heading" class="lg:col-span-5 flex flex-col gap-lg">
+          <div class="flex items-baseline justify-between gap-sm">
+            <h2 id="calendar-heading" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">
+              Sankalpa calendar
+            </h2>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">
+              December 2026
+            </span>
+          </div>
+
+          <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="bg-surface-container-lowest/85 border border-outline-variant rounded-md p-lg flex flex-col gap-md">
+            <div class="flex items-center justify-between gap-sm pb-sm border-b border-outline-variant">
+              <div class="flex flex-wrap items-center gap-x-md gap-y-xs">
+                <span class="inline-flex items-center gap-xs">
+                  <span class="w-2 h-2 rounded-full bg-primary" aria-hidden="true"></span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Sankalpa</span>
+                </span>
+                <span class="inline-flex items-center gap-xs">
+                  <span class="w-2 h-2 rounded-full bg-secondary" aria-hidden="true"></span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Special tithi</span>
+                </span>
+                <span class="inline-flex items-center gap-xs">
+                  <span class="w-2 h-2 rounded-full bg-tertiary" aria-hidden="true"></span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Missed</span>
+                </span>
+              </div>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant shrink-0">Select a date</span>
+            </div>
+
+            <div class="grid grid-cols-7 text-center gap-xs">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Sun</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Mon</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Tue</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Wed</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Thu</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Fri</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Sat</span>
+            </div>
+
+            <div id="calendar-grid" class="grid grid-cols-7 gap-xs text-center">
+              <span></span><span></span>
+              <button type="button" data-day="1" class="cal-day h-9 rounded flex flex-col items-center justify-center text-on-surface hover:bg-surface-container-low"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">1</span><span class="w-1.5 h-1.5 rounded-full bg-primary"></span></button>
+              <button type="button" data-day="2" class="cal-day h-9 rounded flex flex-col items-center justify-center text-on-surface hover:bg-surface-container-low"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">2</span><span class="w-1.5 h-1.5 rounded-full bg-primary"></span></button>
+              <button type="button" data-day="3" class="cal-day h-9 rounded flex flex-col items-center justify-center text-on-surface hover:bg-surface-container-low"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">3</span><span class="w-1.5 h-1.5 rounded-full bg-primary"></span></button>
+              <button type="button" data-day="4" data-missed="true" aria-label="4 December 2026 — Sadhana missed" class="cal-day h-9 rounded flex flex-col items-center justify-center bg-tertiary-container/70 text-on-tertiary-container hover:bg-tertiary-container"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">4</span><span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span></button>
+              <button type="button" data-day="5" class="cal-day h-9 rounded flex flex-col items-center justify-center text-on-surface hover:bg-surface-container-low"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">5</span><span class="w-1.5 h-1.5 rounded-full bg-primary"></span></button>
+
+              <button type="button" data-day="6" class="cal-day h-9 rounded flex flex-col items-center justify-center text-on-surface hover:bg-surface-container-low"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">6</span><span class="w-1.5 h-1.5 rounded-full bg-primary"></span></button>
+              <button type="button" data-day="7" class="cal-day h-9 rounded flex flex-col items-center justify-center text-on-surface hover:bg-surface-container-low"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">7</span><span class="w-1.5 h-1.5 rounded-full bg-primary"></span></button>
+              <button type="button" data-day="8" data-missed="true" aria-label="8 December 2026 — Sadhana missed" class="cal-day h-9 rounded flex flex-col items-center justify-center bg-tertiary-container/70 text-on-tertiary-container hover:bg-tertiary-container"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">8</span><span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span></button>
+              <button type="button" data-day="9" class="cal-day h-9 rounded flex flex-col items-center justify-center text-on-surface hover:bg-surface-container-low"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">9</span><span class="w-1.5 h-1.5 rounded-full bg-primary"></span></button>
+              <button type="button" data-day="10" aria-pressed="true" class="cal-day h-9 rounded flex flex-col items-center justify-center bg-primary text-on-primary"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">10</span><span class="w-1.5 h-1.5 rounded-full bg-on-primary"></span></button>
+              <button type="button" data-day="11" class="cal-day h-9 rounded flex flex-col items-center justify-center text-on-surface hover:bg-surface-container-low"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">11</span><span class="w-1.5 h-1.5 rounded-full bg-primary"></span></button>
+              <button type="button" data-day="12" class="cal-day h-9 rounded flex flex-col items-center justify-center text-on-surface hover:bg-surface-container-low"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">12</span><span class="w-1.5 h-1.5 rounded-full bg-primary"></span></button>
+
+              <button type="button" data-day="13" class="cal-day h-9 rounded flex flex-col items-center justify-center text-on-surface hover:bg-surface-container-low"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">13</span><span class="w-1.5 h-1.5 rounded-full bg-primary"></span></button>
+              <button type="button" data-day="14" class="cal-day h-9 rounded flex flex-col items-center justify-center text-on-surface hover:bg-surface-container-low"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">14</span><span class="w-1.5 h-1.5 rounded-full bg-secondary"></span></button>
+              <button type="button" data-day="15" class="cal-day h-9 rounded flex flex-col items-center justify-center text-on-surface hover:bg-surface-container-low"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">15</span><span class="w-1.5 h-1.5 rounded-full bg-primary"></span></button>
+              <button type="button" data-day="16" class="cal-day h-9 rounded flex flex-col items-center justify-center text-on-surface hover:bg-surface-container-low"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">16</span><span class="w-1.5 h-1.5 rounded-full bg-primary"></span></button>
+              <button type="button" data-day="17" class="cal-day h-9 rounded flex flex-col items-center justify-center text-on-surface hover:bg-surface-container-low"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">17</span><span class="w-1.5 h-1.5 rounded-full bg-primary"></span></button>
+              <button type="button" data-day="18" class="cal-day h-9 rounded flex flex-col items-center justify-center text-on-surface hover:bg-surface-container-low"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">18</span><span class="w-1.5 h-1.5 rounded-full bg-primary"></span></button>
+              <button type="button" data-day="19" class="cal-day h-9 rounded flex flex-col items-center justify-center text-on-surface hover:bg-surface-container-low"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">19</span><span class="w-1.5 h-1.5 rounded-full bg-primary"></span></button>
+
+              <button type="button" data-day="20" class="cal-day h-9 rounded flex flex-col items-center justify-center text-on-surface hover:bg-surface-container-low"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">20</span><span class="w-1.5 h-1.5 rounded-full bg-primary"></span></button>
+              <button type="button" data-day="21" class="cal-day h-9 rounded flex flex-col items-center justify-center text-on-surface hover:bg-surface-container-low"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">21</span><span class="w-1.5 h-1.5 rounded-full bg-secondary"></span></button>
+              <button type="button" data-day="22" class="cal-day h-9 rounded flex flex-col items-center justify-center text-on-surface hover:bg-surface-container-low"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">22</span><span class="w-1.5 h-1.5 rounded-full bg-primary"></span></button>
+              <button type="button" data-day="23" class="cal-day h-9 rounded flex flex-col items-center justify-center text-on-surface hover:bg-surface-container-low"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">23</span><span class="w-1.5 h-1.5 rounded-full bg-primary"></span></button>
+              <button type="button" data-day="24" class="cal-day h-9 rounded flex flex-col items-center justify-center text-on-surface hover:bg-surface-container-low"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">24</span><span class="w-1.5 h-1.5 rounded-full bg-primary"></span></button>
+              <button type="button" data-day="25" class="cal-day h-9 rounded flex flex-col items-center justify-center text-on-surface hover:bg-surface-container-low"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">25</span><span class="w-1.5 h-1.5 rounded-full bg-secondary"></span></button>
+              <button type="button" data-day="26" class="cal-day h-9 rounded flex flex-col items-center justify-center text-on-surface hover:bg-surface-container-low"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">26</span><span class="w-1.5 h-1.5 rounded-full bg-primary"></span></button>
+
+              <button type="button" data-day="27" class="cal-day h-9 rounded flex flex-col items-center justify-center text-on-surface hover:bg-surface-container-low"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">27</span></button>
+              <button type="button" data-day="28" class="cal-day h-9 rounded flex flex-col items-center justify-center text-on-surface hover:bg-surface-container-low"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">28</span></button>
+              <button type="button" data-day="29" class="cal-day h-9 rounded flex flex-col items-center justify-center text-on-surface hover:bg-surface-container-low"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">29</span></button>
+              <button type="button" data-day="30" class="cal-day h-9 rounded flex flex-col items-center justify-center text-on-surface hover:bg-surface-container-low"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">30</span></button>
+              <button type="button" data-day="31" class="cal-day h-9 rounded flex flex-col items-center justify-center text-on-surface hover:bg-surface-container-low"><span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums">31</span></button>
+            </div>
+
+            <!-- Selected Date Detail -->
+            <div id="calendar-day-detail" class="pt-md border-t border-outline-variant flex flex-col gap-md">
+              <div class="flex items-baseline justify-between gap-sm">
+                <h3 id="selected-date-title" data-design-text-token="title-md" class="font-title text-title-md text-on-surface">
+                  Thursday, 10 Dec 2026
+                </h3>
+                <span id="selected-date-badge" data-design-text-token="body-sm" class="font-body text-body-sm text-primary">
+                  Sankalpa active
+                </span>
+              </div>
+
+              <div class="bg-surface-container-low rounded p-md flex flex-col gap-xs">
+                <div class="flex items-baseline justify-between gap-sm">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Tithi</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">[Tithi placeholder]</span>
+                </div>
+                <div class="flex items-baseline justify-between gap-sm">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Timings</span>
+                  <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface">[Sunrise – Sunset placeholder]</span>
+                </div>
+                <div class="flex items-baseline justify-between gap-sm">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Auspicious</span>
+                  <span data-design-text-token="mono-md" class="font-mono text-mono-md text-secondary">[Muhurta placeholder]</span>
+                </div>
+              </div>
+
+              <div id="detail-sadhanas" class="flex flex-col gap-md">
+                <div class="flex flex-col gap-xs">
+                  <p data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface-variant">Ongoing</p>
+                  <div class="divide-y divide-outline-variant">
+                    <div class="py-sm first:pt-xs flex items-start justify-between gap-sm">
+                      <div class="min-w-0">
+                        <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface block">40-Day Gayatri Sankalpa</span>
+                        <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums block">Day 14 of 40 · 26 days left · Ends 5 Jan 2027</span>
+                      </div>
+                      <span data-design-text-token="body-sm" class="font-body text-body-sm text-primary shrink-0">Sankalpa-based</span>
+                    </div>
+                    <div class="py-sm flex items-start justify-between gap-sm">
+                      <div class="min-w-0">
+                        <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface block">Nitya Sandhya &amp; Chalisa</span>
+                        <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant block">2 of 3 done today · Continuous</span>
+                      </div>
+                      <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant shrink-0">Daily</span>
+                    </div>
+                    <div class="py-sm flex items-start justify-between gap-sm">
+                      <div class="min-w-0">
+                        <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface block">Maha Mrityunjaya</span>
+                        <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums block">1,512 / 10,800 japa · 14% done</span>
+                      </div>
+                      <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant shrink-0">Purpose-specific</span>
+                    </div>
+                    <div class="py-sm last:pb-0 flex items-start justify-between gap-sm">
+                      <div class="min-w-0">
+                        <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface block">Margashirsha Gita Parayana</span>
+                        <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums block">Ch. 12 of 18 · 6 days left (25 Dec)</span>
+                      </div>
+                      <span data-design-text-token="body-sm" class="font-body text-body-sm text-secondary shrink-0">Festival / season</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="pt-sm border-t border-outline-variant flex flex-col gap-xs">
+                  <p data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface-variant">Upcoming</p>
+                  <div class="divide-y divide-outline-variant">
+                    <div class="py-sm first:pt-xs flex items-start justify-between gap-sm">
+                      <div class="min-w-0">
+                        <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface block">Sunday Satsang Group Japa</span>
+                        <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant block">Sun, 13 Dec 2026 · With [Sangha]</span>
+                      </div>
+                      <span data-design-text-token="body-sm" class="font-body text-body-sm text-primary shrink-0">Collective</span>
+                    </div>
+                    <div class="py-sm last:pb-0 flex items-start justify-between gap-sm">
+                      <div class="min-w-0">
+                        <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface block">Ekadashi Vishnu Sahasranama</span>
+                        <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant block">Mon, 14 Dec 2026 · [Tithi placeholder]</span>
+                      </div>
+                      <span data-design-text-token="body-sm" class="font-body text-body-sm text-secondary shrink-0">Special tithi</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+        </section>
+      </div>
+    </main>
+
+    <!-- New Entry Modal -->
+    <dialog id="new-entry-dialog" data-component-id="modal-standard" data-component-type="modal" data-component-variant="standard" aria-labelledby="new-entry-title" class="w-full max-w-md rounded-lg bg-surface-container-lowest border border-outline-variant p-lg text-on-surface backdrop:bg-on-surface/40">
+      <header class="flex items-start justify-between gap-md pb-md border-b border-outline-variant">
+        <div>
+          <h2 id="new-entry-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">New entry</h2>
+          <p id="new-entry-subtitle" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Choose what you want to note.</p>
+        </div>
+        <button type="button" id="close-new-entry-btn" aria-label="Close dialog" class="inline-flex items-center justify-center w-8 h-8 rounded bg-surface-container-low text-on-surface hover:bg-surface-container">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+        </button>
+      </header>
+
+      <div id="entry-choices-step" class="py-md flex flex-col gap-sm">
+        <button type="button" data-entry-choice="sankalpa" class="w-full text-left p-md rounded border border-outline-variant bg-surface-container-low hover:bg-surface-container flex items-center justify-between gap-md">
+          <div>
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface block">New sankalpa</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant block">Fixed duration, count-based, or both</span>
+          </div>
+          <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">chevron_right</span>
+        </button>
+
+        <button type="button" data-entry-choice="sadhana" class="w-full text-left p-md rounded border border-outline-variant bg-surface-container-low hover:bg-surface-container flex items-center justify-between gap-md">
+          <div>
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface block">New sadhana</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant block">Daily, special tithi, festival, or collective</span>
+          </div>
+          <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">chevron_right</span>
+        </button>
+
+        <button type="button" data-entry-choice="random-japa" class="w-full text-left p-md rounded border border-outline-variant bg-surface-container-low hover:bg-surface-container flex items-center justify-between gap-md">
+          <div>
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface block">Random japa entry</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant block">One-off japa or experience note</span>
+          </div>
+          <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">chevron_right</span>
+        </button>
+      </div>
+
+      <form id="japa-entry-form" class="hidden py-md flex flex-col gap-md">
+        <div class="grid grid-cols-2 gap-xs p-xs rounded bg-surface-container-low border border-outline-variant">
+          <button type="button" data-input-mode="type" class="py-xs px-sm rounded bg-surface-container-lowest text-on-surface border border-outline-variant flex items-center justify-center gap-xs">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">edit_note</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Type</span>
+          </button>
+          <button type="button" data-input-mode="dictate" class="py-xs px-sm rounded text-on-surface-variant flex items-center justify-center gap-xs">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">mic</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Dictate</span>
+          </button>
+        </div>
+
+        <div id="dictation-panel" class="hidden p-md rounded bg-secondary-container text-on-secondary-container flex items-center justify-between gap-md">
+          <div class="min-w-0">
+            <p data-design-text-token="title-sm" class="font-title text-title-sm">Speak your note</p>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm">Say mantra, count, or experience</p>
+          </div>
+          <button type="button" id="mic-record-btn" class="shrink-0 w-10 h-10 rounded-full bg-secondary text-on-secondary flex items-center justify-center" aria-label="Start voice dictation">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">mic</span>
+          </button>
+        </div>
+
+        <label class="flex flex-col gap-xs">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Japa count (optional)</span>
+          <input type="number" min="1" placeholder="e.g. 108" class="w-full rounded border-outline-variant bg-surface text-on-surface font-mono text-mono-md focus:border-primary focus:ring-primary">
+        </label>
+
+        <label class="flex flex-col gap-xs">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Mantra chanted or recited (optional)</span>
+          <input type="text" placeholder="e.g. Om Namo Bhagavate Vasudevaya" class="w-full rounded border-outline-variant bg-surface text-on-surface text-body-md focus:border-primary focus:ring-primary">
+        </label>
+
+        <label class="flex flex-col gap-xs">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Insight or experience (optional)</span>
+          <textarea rows="3" placeholder="Quietness felt during sitting..." class="w-full rounded border-outline-variant bg-surface text-on-surface text-body-md focus:border-primary focus:ring-primary"></textarea>
+        </label>
+
+        <footer class="pt-md border-t border-outline-variant flex items-center justify-between gap-sm">
+          <button type="button" id="back-to-choices-btn" class="px-md py-sm rounded bg-surface-container-low text-on-surface border border-outline-variant">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Back</span>
+          </button>
+          <button type="submit" class="px-lg py-sm rounded bg-primary text-on-primary">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Save entry</span>
+          </button>
+        </footer>
+      </form>
+    </dialog>
+
+    <!-- Adjust / Skip / Time Practice Modal -->
+    <dialog id="adjust-practice-dialog" data-component-id="modal-standard" data-component-type="modal" data-component-variant="standard" aria-labelledby="adjust-practice-title" class="w-full max-w-sm rounded-lg bg-surface-container-lowest border border-outline-variant p-lg text-on-surface backdrop:bg-on-surface/40">
+      <header class="flex items-start justify-between gap-md pb-md border-b border-outline-variant">
+        <div>
+          <h2 id="adjust-practice-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Adjust today’s practice</h2>
+          <p id="adjust-practice-subtitle" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Update count, note time done, or mark skipped.</p>
+        </div>
+        <button type="button" id="close-adjust-btn" aria-label="Close dialog" class="inline-flex items-center justify-center w-8 h-8 rounded bg-surface-container-low text-on-surface hover:bg-surface-container">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+        </button>
+      </header>
+
+      <div class="py-md flex flex-col gap-md">
+        <div class="flex items-center justify-between gap-md">
+          <div>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface block">Count completed today</span>
+            <span id="adjust-mala-preview" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant block">1 mala (108)</span>
+          </div>
+          <div class="flex items-center gap-xs">
+            <button type="button" id="decrement-count-btn" class="w-9 h-9 rounded border border-outline-variant bg-surface-container-low text-on-surface flex items-center justify-center" aria-label="Decrease count">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">remove</span>
+            </button>
+            <input id="adjust-count-input" type="number" min="0" value="108" class="w-20 text-center rounded border-outline-variant bg-surface font-mono text-mono-md text-on-surface tabular-nums">
+            <button type="button" id="increment-count-btn" class="w-9 h-9 rounded border border-outline-variant bg-surface-container-low text-on-surface flex items-center justify-center" aria-label="Increase count">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-md pt-sm border-t border-outline-variant">
+          <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Target format</span>
+          <div class="grid grid-cols-2 gap-xs p-xs rounded bg-surface-container-low border border-outline-variant">
+            <button type="button" data-unit-mode="mala" class="px-sm py-xs rounded bg-surface-container-lowest text-on-surface border border-outline-variant">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm">Malas (108)</span>
+            </button>
+            <button type="button" data-unit-mode="count" class="px-sm py-xs rounded text-on-surface-variant">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm">Count</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-md pt-sm border-t border-outline-variant">
+          <label for="adjust-time-input" data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Time done (optional)</label>
+          <div class="flex items-center gap-xs">
+            <input id="adjust-time-input" type="time" class="rounded border-outline-variant bg-surface font-mono text-mono-md text-on-surface tabular-nums">
+            <button type="button" id="use-now-time-btn" class="px-sm py-xs rounded border border-outline-variant bg-surface-container-low text-on-surface-variant hover:bg-surface-container">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm">Now</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <footer class="pt-md border-t border-outline-variant flex items-center justify-between gap-sm">
+        <button type="button" id="mark-skipped-btn" class="px-md py-sm rounded bg-tertiary-container text-on-tertiary-container">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Mark skipped</span>
+        </button>
+        <button type="button" id="save-adjust-btn" class="px-lg py-sm rounded bg-primary text-on-primary">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Save</span>
+        </button>
+      </footer>
+    </dialog>
+
+    <!-- Sitting Time Modal -->
+    <dialog id="sitting-time-dialog" data-component-id="modal-standard" data-component-type="modal" data-component-variant="standard" aria-labelledby="sitting-time-title" class="w-full max-w-sm rounded-lg bg-surface-container-lowest border border-outline-variant p-lg text-on-surface backdrop:bg-on-surface/40">
+      <header class="flex items-start justify-between gap-md pb-md border-b border-outline-variant">
+        <div>
+          <h2 id="sitting-time-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Sitting time</h2>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Note when you completed this sitting.</p>
+        </div>
+        <button type="button" id="close-sitting-time-btn" aria-label="Close dialog" class="inline-flex items-center justify-center w-8 h-8 rounded bg-surface-container-low text-on-surface hover:bg-surface-container">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+        </button>
+      </header>
+      <div class="py-md flex items-center justify-between gap-md">
+        <label for="sitting-time-input" data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Time done</label>
+        <div class="flex items-center gap-xs">
+          <input id="sitting-time-input" type="time" class="rounded border-outline-variant bg-surface font-mono text-mono-md text-on-surface tabular-nums">
+          <button type="button" id="sitting-now-btn" class="px-sm py-xs rounded border border-outline-variant bg-surface-container-low text-on-surface-variant hover:bg-surface-container">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm">Now</span>
+          </button>
+        </div>
+      </div>
+      <footer class="pt-md border-t border-outline-variant flex items-center justify-end gap-sm">
+        <button type="button" id="clear-sitting-time-btn" class="px-md py-sm rounded bg-surface-container-low text-on-surface border border-outline-variant">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Clear</span>
+        </button>
+        <button type="button" id="save-sitting-time-btn" class="px-lg py-sm rounded bg-primary text-on-primary">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Save time</span>
+        </button>
+      </footer>
+    </dialog>
+
+    <!-- Sadhak Profile Modal -->
+    <dialog id="profile-dialog" data-component-id="modal-standard" data-component-type="modal" data-component-variant="standard" aria-labelledby="profile-dialog-title" class="w-full max-w-md rounded-lg bg-surface-container-lowest border border-outline-variant p-lg text-on-surface backdrop:bg-on-surface/40">
+      <header class="flex items-start justify-between gap-md pb-md border-b border-outline-variant">
+        <div class="flex items-center gap-md">
+          <span class="w-10 h-10 rounded-full bg-primary-soft text-on-primary-soft inline-flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">person</span>
+          </span>
+          <div>
+            <h2 id="profile-dialog-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Sadhak profile</h2>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Panchangam location &amp; japa defaults.</p>
+          </div>
+        </div>
+        <button type="button" id="close-profile-btn" aria-label="Close profile dialog" class="inline-flex items-center justify-center w-8 h-8 rounded bg-surface-container-low text-on-surface hover:bg-surface-container">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+        </button>
+      </header>
+
+      <form id="profile-form" class="pt-md flex flex-col gap-md">
+        <div>
+          <label for="profile-name" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface block mb-xs">Name</label>
+          <input id="profile-name" type="text" placeholder="Sadhak name" class="w-full rounded border-outline-variant bg-surface font-body text-body-md text-on-surface">
+        </div>
+        <div>
+          <label for="profile-tradition" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface block mb-xs">Ishta Devata / Tradition</label>
+          <input id="profile-tradition" type="text" placeholder="e.g. Devi Upasana" class="w-full rounded border-outline-variant bg-surface font-body text-body-md text-on-surface">
+        </div>
+        <div class="grid grid-cols-2 gap-md">
+          <div>
+            <label for="profile-location" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface block mb-xs">Location</label>
+            <input id="profile-location" type="text" placeholder="City for sunrise" class="w-full rounded border-outline-variant bg-surface font-body text-body-md text-on-surface">
+          </div>
+          <div>
+            <label for="profile-mala-size" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface block mb-xs">Default mala</label>
+            <input id="profile-mala-size" type="number" min="1" value="108" class="w-full rounded border-outline-variant bg-surface font-mono text-mono-md text-on-surface tabular-nums">
+          </div>
+        </div>
+        <footer class="pt-md border-t border-outline-variant flex items-center justify-end gap-sm">
+          <button type="button" id="cancel-profile-btn" class="px-md py-sm rounded bg-surface-container-low text-on-surface border border-outline-variant">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Cancel</span>
+          </button>
+          <button type="submit" class="px-lg py-sm rounded bg-primary text-on-primary">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Save profile</span>
+          </button>
+        </footer>
+      </form>
+    </dialog>
+
+  </div>
+
+  <script src="assets/panchang.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/today.js"></script>
+
+
+</body></html>
