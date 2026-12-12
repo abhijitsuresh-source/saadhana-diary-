@@ -49,9 +49,9 @@
             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
             <span data-design-text-token="label-lg" class="font-label text-label-lg">New entry</span>
           </button>
-          <button id="open-profile-btn" type="button" aria-label="Open sadhak profile" class="w-9 h-9 rounded-full bg-surface-container-low border border-outline-variant text-on-surface hover:bg-surface-container transition-colors duration-state-change inline-flex items-center justify-center shrink-0">
+          <a href="profile.html" aria-label="Open sadhak profile" class="w-9 h-9 rounded-full bg-surface-container-low border border-outline-variant text-on-surface hover:bg-surface-container transition-colors duration-state-change inline-flex items-center justify-center shrink-0">
             <span class="material-symbols-outlined text-[20px]" aria-hidden="true">person</span>
-          </button>
+          </a>
         </div>
       </div>
     </header>
@@ -665,53 +665,6 @@
           <span data-design-text-token="label-lg" class="font-label text-label-lg">Save time</span>
         </button>
       </footer>
-    </dialog>
-
-    <!-- Sadhak Profile Modal -->
-    <dialog id="profile-dialog" data-component-id="modal-standard" data-component-type="modal" data-component-variant="standard" aria-labelledby="profile-dialog-title" class="w-full max-w-md rounded-lg bg-surface-container-lowest border border-outline-variant p-lg text-on-surface backdrop:bg-on-surface/40">
-      <header class="flex items-start justify-between gap-md pb-md border-b border-outline-variant">
-        <div class="flex items-center gap-md">
-          <span class="w-10 h-10 rounded-full bg-primary-soft text-on-primary-soft inline-flex items-center justify-center shrink-0">
-            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">person</span>
-          </span>
-          <div>
-            <h2 id="profile-dialog-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Sadhak profile</h2>
-            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Panchangam location &amp; japa defaults.</p>
-          </div>
-        </div>
-        <button type="button" id="close-profile-btn" aria-label="Close profile dialog" class="inline-flex items-center justify-center w-8 h-8 rounded bg-surface-container-low text-on-surface hover:bg-surface-container">
-          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
-        </button>
-      </header>
-
-      <form id="profile-form" class="pt-md flex flex-col gap-md">
-        <div>
-          <label for="profile-name" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface block mb-xs">Name</label>
-          <input id="profile-name" type="text" placeholder="Sadhak name" class="w-full rounded border-outline-variant bg-surface font-body text-body-md text-on-surface">
-        </div>
-        <div>
-          <label for="profile-tradition" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface block mb-xs">Ishta Devata / Tradition</label>
-          <input id="profile-tradition" type="text" placeholder="e.g. Devi Upasana" class="w-full rounded border-outline-variant bg-surface font-body text-body-md text-on-surface">
-        </div>
-        <div class="grid grid-cols-2 gap-md">
-          <div>
-            <label for="profile-location" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface block mb-xs">Location</label>
-            <input id="profile-location" type="text" placeholder="City for sunrise" class="w-full rounded border-outline-variant bg-surface font-body text-body-md text-on-surface">
-          </div>
-          <div>
-            <label for="profile-mala-size" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface block mb-xs">Default mala</label>
-            <input id="profile-mala-size" type="number" min="1" value="108" class="w-full rounded border-outline-variant bg-surface font-mono text-mono-md text-on-surface tabular-nums">
-          </div>
-        </div>
-        <footer class="pt-md border-t border-outline-variant flex items-center justify-end gap-sm">
-          <button type="button" id="cancel-profile-btn" class="px-md py-sm rounded bg-surface-container-low text-on-surface border border-outline-variant">
-            <span data-design-text-token="label-lg" class="font-label text-label-lg">Cancel</span>
-          </button>
-          <button type="submit" class="px-lg py-sm rounded bg-primary text-on-primary">
-            <span data-design-text-token="label-lg" class="font-label text-label-lg">Save profile</span>
-          </button>
-        </footer>
-      </form>
     </dialog>
 
   </div>
