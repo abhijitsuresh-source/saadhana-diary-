@@ -2,11 +2,16 @@
 (function () {
   const $ = id => document.getElementById(id), $$ = s => [...document.querySelectorAll(s)];
   let kind = 'random-japa', cat = 'personal', unit = 'mala';
+  const size = () => Number(SD.load().profile.malaSize) || 108;
+  /* The box holds malas or counts, whichever is chosen; the diary always stores counts. */
+  const toCount = () => Math.max(0, Math.round((parseFloat($('entry-target').value) || 0) * (unit === 'mala' ? size() : 1)));
+  const show = count => { $('entry-target').value = count ? (unit === 'mala' ? Math.round(count / size() * 100) / 100 : count) : ''; };
   const toggle = (b, on, onC, offC) => { onC.forEach(c => b.classList.toggle(c, on)); offC.forEach(c => b.classList.toggle(c, !on)); };
   const segment = (sel, on) => $$(sel).forEach(b => toggle(b, on(b), ['bg-surface-container-lowest', 'text-on-surface', 'border', 'border-outline-variant'], ['text-on-surface-variant']));
   const preview = () => {
-    const v = Math.max(0, parseInt($('entry-target').value, 10) || 0), m = Math.round(v / 108 * 10) / 10;
-    $('entry-target-preview').textContent = unit === 'mala' ? `Target ${m} ${m === 1 ? 'mala' : 'malas'} (${v})` : `Target ${v}`;
+    const n = toCount(), label = document.querySelector('label[for="entry-target"]');
+    if (label) label.textContent = unit === 'mala' ? 'How many malas?' : 'How many counts?';
+    $('entry-target-preview').textContent = unit === 'mala' ? `= ${n} counts (1 mala = ${size()})` : `= ${Math.round(n / size() * 10) / 10} malas`;
   };
   function pickKind(k) {
     kind = k;
@@ -66,7 +71,7 @@
   const mic = SD.dictation(null, $('entry-notes'), $('dictate-banner').lastElementChild);
   $$('.entry-kind-btn').forEach(b => b.onclick = () => pickKind(b.dataset.kind));
   $$('.sankalpa-cat-btn').forEach(b => b.onclick = () => pickCat(b.dataset.sankalpaCat));
-  $$('.entry-unit-btn').forEach(b => b.onclick = () => { unit = b.dataset.entryUnit; segment('.entry-unit-btn', x => x === b); preview(); });
+  $$('.entry-unit-btn').forEach(b => b.onclick = () => { const n = toCount(); unit = b.dataset.entryUnit; segment('.entry-unit-btn', x => x === b); show(n); preview(); });
   $$('.note-mode-btn').forEach(b => b.onclick = () => {
     segment('.note-mode-btn', x => x === b);
     const on = b.dataset.noteMode === 'dictate';
@@ -77,6 +82,8 @@
   const usual = { 'early-morning': '05:00', morning: '06:00', abhijit: '12:00', evening: '18:30', night: '21:00' };
   $('entry-sitting').onchange = e => { $('entry-time').value = usual[e.target.value]; };
 
+  $('entry-target').step = 'any'; $('entry-target').min = '0';
+  show(size()); preview();
   const q = new URLSearchParams(location.search);
   pickCat(q.get('cat') || 'personal');
   pickKind(q.get('kind') || 'random-japa');
@@ -87,9 +94,9 @@
     const cats = { sankalpa: 'personal', festival: 'festival', collective: 'collective', tithi: 'tithi' };
     pickKind(cats[editing.kind] ? 'sankalpa' : 'sadhana');
     if (cats[editing.kind]) pickCat(cats[editing.kind]);
-    $('entry-name').value = pr.name; $('entry-target').value = pr.target; $('entry-time').value = pr.time || '';
+    $('entry-name').value = pr.name; $('entry-time').value = pr.time || '';
     $('entry-sitting').value = pr.sitting; unit = pr.unit;
-    segment('.entry-unit-btn', b => b.dataset.entryUnit === unit); preview();
+    segment('.entry-unit-btn', b => b.dataset.entryUnit === unit); show(pr.target); preview();
     $('entry-notes').value = editing.note || ''; $('entry-purpose').value = editing.purpose || '';
     $('entry-start-date').value = editing.startDate; $('entry-end-date').value = editing.endDate || ''; endTouched = true;
     $('entry-total').value = editing.totalTarget || ''; $('entry-quiet-skip').checked = !!editing.quiet;
@@ -101,7 +108,7 @@
   $('new-entry-page-form').onsubmit = e => {
     e.preventDefault(); mic.stop();
     const d = SD.load(), name = $('entry-name').value.trim(), note = $('entry-notes').value.trim();
-    const count = parseInt($('entry-target').value, 10) || 0;
+    const count = toCount();
     const msg = $('entry-saved-msg');
     const fail = t => { msg.textContent = t; msg.classList.remove('hidden'); };
     if (kind === 'random-japa') {
@@ -137,6 +144,6 @@
     }
     SD.save(d);
     msg.textContent = 'Saved to your diary.'; msg.classList.remove('hidden');
-    setTimeout(() => { location.href = 'index.html'; }, 600);
+    setTimeout(() => { if (q.get('popup')) parent.postMessage('sd-entry-saved', location.origin); else location.href = 'index.html'; }, 600);
   };
 })();

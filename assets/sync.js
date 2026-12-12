@@ -196,9 +196,8 @@
       try {
         const fresh = await engine.peek();
         if (engine.dirty || C.stable(C.toRows(fresh)) === C.stable(engine.snapshot)) return;
-        await signBackground(fresh);
-        engine.adopt(fresh);
-        if (file === 'new-entry.html') SD.attach(fresh); else location.reload();
+        /* Never reload on our own: offer it, so nothing on screen is lost. */
+        if (file !== 'new-entry.html') say('Changes from another device. Tap to refresh.', { onClick: () => location.reload() });
       } catch (e) { /* offline or signed out: nothing to do */ }
     };
     document.addEventListener('visibilitychange', () => {

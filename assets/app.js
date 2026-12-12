@@ -37,7 +37,11 @@
   const between = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
   const fmtDate = (d, opts) => new Date(d + 'T12:00:00+05:30').toLocaleDateString('en-GB', Object.assign({ timeZone: 'Asia/Kolkata' }, opts));
   const clock = d => d ? new Date(d).toLocaleTimeString('en-US', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit' }) : '';
-  const cityKey = data => { const c = (data.profile.location || '').split(',')[0].trim().toLowerCase(); return CITIES[c] ? c : 'new delhi'; };
+  /* A place outside the list is saved as "Name (lat, lng)". */
+  const PLACE = /\((-?\d+(?:\.\d+)?), (-?\d+(?:\.\d+)?)\)$/;
+  const cityKey = data => { const full = (data.profile.location || '').trim(), m = full.match(PLACE);
+    if (m) { CITIES[full.toLowerCase()] = [+m[1], +m[2]]; return full.toLowerCase(); }
+    const c = (data.profile.location || '').split(',')[0].trim().toLowerCase(); return CITIES[c] ? c : 'new delhi'; };
   const cache = {};
   const day = (date, data) => {
     const c = cityKey(data), k = c + date;
@@ -54,7 +58,16 @@
     (!s.completedOn || date <= s.completedOn) && (!s.tithis || !s.tithis.length || tithiHit(s, date));
   const finished = s => !!s.completedOn || (!!s.endDate && s.endDate < today());
 
-  window.SD = { load, save, attach, today, addDays, between, fmtDate, clock, cityKey, day, due, total, finished, CITIES, TITHIS,
+  const knows = v => !v.trim() || PLACE.test(v.trim()) || !!CITIES[v.split(',')[0].trim().toLowerCase()];
+  /* Indian places only: all timings are shown in Indian time. */
+  const lookup = async name => {
+    try {
+      const r = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&countryCode=IN&name=' + encodeURIComponent(name.split(',')[0].trim()));
+      const hit = ((await r.json()).results || [])[0];
+      return hit ? `${hit.name} (${hit.latitude.toFixed(2)}, ${hit.longitude.toFixed(2)})` : null;
+    } catch (e) { return null; }
+  };
+  window.SD = { knows, lookup, load, save, attach, today, addDays, between, fmtDate, clock, cityKey, day, due, total, finished, CITIES, TITHIS,
     newId: () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8) };
 })();
 

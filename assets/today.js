@@ -189,23 +189,25 @@
 
   const adj = $('#adjust-practice-dialog'), adjIn = $('#adjust-count-input'), adjTime = $('#adjust-time-input');
   let active, unit;
+  const toCount = () => Math.max(0, Math.round((+adjIn.value || 0) * (unit === 'mala' ? malaSize() : 1)));
+  const show = n => { adjIn.step = 'any'; adjIn.value = unit === 'mala' ? Math.round(n / malaSize() * 100) / 100 : n; };
   function syncUnit() {
     $$('[data-unit-mode]').forEach(b => {
       const on = b.dataset.unitMode === unit;
       ['bg-surface-container-lowest', 'text-on-surface', 'border', 'border-outline-variant'].forEach(c => b.classList.toggle(c, on));
       b.classList.toggle('text-on-surface-variant', !on);
     });
-    $('#adjust-mala-preview').textContent = fmt(Math.max(0, +adjIn.value || 0), unit, 1);
+    $('#adjust-mala-preview').textContent = unit === 'mala' ? `${toCount()} counts` : `${Math.round(toCount() / malaSize() * 10) / 10} malas`;
   }
   function openAdjust(p) {
     active = p; unit = p.unit;
     $('#adjust-practice-title').textContent = p.name;
-    adjIn.value = log(p.id) ? log(p.id).count : p.target;
+    show(log(p.id) ? log(p.id).count : p.target);
     adjTime.value = log(p.id)?.time || '';
     syncUnit(); adj.showModal();
   }
-  const step = d => { adjIn.value = Math.max(0, (+adjIn.value || 0) + d * (unit === 'mala' ? malaSize() : 1)); syncUnit(); };
-  $$('[data-unit-mode]').forEach(b => b.onclick = () => { unit = b.dataset.unitMode; syncUnit(); });
+  const step = d => { adjIn.value = Math.max(0, (+adjIn.value || 0) + d); syncUnit(); };
+  $$('[data-unit-mode]').forEach(b => b.onclick = () => { const n = toCount(); unit = b.dataset.unitMode; show(n); syncUnit(); });
   adjIn.oninput = syncUnit;
   $('#decrement-count-btn').onclick = () => step(-1);
   $('#increment-count-btn').onclick = () => step(1);
@@ -214,12 +216,16 @@
   const finishAdjust = value => { active.unit = unit; setLog(active.id, value); adj.close(); commit(); };
   $('#mark-skipped-btn').onclick = () => finishAdjust({ status: 'skipped', count: 0 });
   $('#save-adjust-btn').onclick = () => {
-    const n = Math.max(0, Math.round(+adjIn.value || 0));
+    const n = toCount();
     finishAdjust(n ? { status: 'done', count: n, time: adjTime.value || now() } : { status: 'skipped', count: 0 });
   };
 
   const entry = $('#new-entry-dialog'), choices = $('#entry-choices-step'), form = $('#japa-entry-form');
   const [countIn, mantraIn] = $$('input', form), note = $('textarea', form), dict = $('#dictation-panel');
+  const jUnit = document.createElement('select');
+  jUnit.setAttribute('aria-label', 'Counts or malas'); jUnit.className = 'w-full rounded border-outline-variant bg-surface text-on-surface mt-xs';
+  jUnit.add(new Option('Counts', 'count')); jUnit.add(new Option('Malas', 'mala'));
+  countIn.after(jUnit); countIn.step = 'any';
   const step1 = () => {
     choices.classList.remove('hidden'); form.classList.add('hidden');
     $('#new-entry-title').textContent = 'New entry'; $('#new-entry-subtitle').textContent = 'Choose what you want to note.';
@@ -231,7 +237,7 @@
   $('#back-to-choices-btn').onclick = () => { mic.stop(); step1(); };
   $$('[data-entry-choice]').forEach(b => b.onclick = () => {
     const c = b.dataset.entryChoice;
-    if (c !== 'random-japa') { location.href = `new-entry.html?kind=${c}`; return; }
+    if (c !== 'random-japa') { entry.close(); SD.openEntry(`new-entry.html?kind=${c}`); return; }
     choices.classList.add('hidden'); form.classList.remove('hidden');
     $('#new-entry-title').textContent = 'Random japa entry'; $('#new-entry-subtitle').textContent = 'Type or dictate your note.';
   });
@@ -246,7 +252,7 @@
   form.onsubmit = e => {
     e.preventDefault(); mic.stop();
     if (!countIn.value && !mantraIn.value.trim() && !note.value.trim()) return;
-    data.entries.push({ id: SD.newId(), date, count: Number(countIn.value) || undefined, mantra: mantraIn.value.trim(), note: note.value.trim() });
+    data.entries.push({ id: SD.newId(), date, count: Math.round(Number(countIn.value) * (jUnit.value === 'mala' ? malaSize() : 1)) || undefined, mantra: mantraIn.value.trim(), note: note.value.trim() });
     form.reset(); entry.close(); commit();
   };
 
@@ -254,15 +260,17 @@
   const ids = ['#profile-name', '#profile-tradition', '#profile-location', '#profile-mala-size'];
   $('#open-profile-btn').onclick = () => {
     /* A profile that is already filled in opens the full page; the popup is only for first-time setup. */
-    if (data.profile.name || data.profile.location) { location.href = 'profile.html'; return; }
+    if (data.profile.name) { location.href = 'profile.html'; return; }
     ids.forEach((id, i) => { $(id).value = data.profile[fields[i]] || (i === 3 ? 108 : ''); });
     prof.showModal();
   };
   $('#close-profile-btn').onclick = $('#cancel-profile-btn').onclick = () => prof.close();
   $('#profile-form').onsubmit = e => {
     e.preventDefault();
-    const city = $('#profile-location').value.split(',')[0].trim().toLowerCase();
-    if (city && !SD.CITIES[city]) { alert('Timings are not available for this city yet. Try: ' + Object.keys(SD.CITIES).join(', ')); return; }
+    if (!SD.knows($('#profile-location').value)) {
+      SD.lookup($('#profile-location').value).then(p => { if (p) { $('#profile-location').value = p; $('#profile-form').requestSubmit(); } else { alert('Could not find that place. Check the spelling or try the nearest town.'); } });
+      return;
+    }
     ids.forEach((id, i) => { data.profile[fields[i]] = $(id).value.trim(); });
     prof.close(); commit();
   };

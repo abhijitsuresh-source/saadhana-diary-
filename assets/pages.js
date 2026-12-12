@@ -362,9 +362,12 @@
     $id('reset-bg-btn').onclick = () => { image = ''; slider.value = 55; apply(); name.textContent = 'Default artwork. Save profile to keep it.'; };
     $id('profile-page-form').onsubmit = e => {
       e.preventDefault();
-      const msg = $id('profile-saved-msg'), city = $id('prof-city').value.split(',')[0].trim().toLowerCase();
+      const msg = $id('profile-saved-msg');
       msg.classList.remove('hidden');
-      if (city && !SD.CITIES[city]) { msg.textContent = 'Timings are not available for this city yet. Try: ' + Object.keys(SD.CITIES).join(', '); return; }
+      if (!SD.knows($id('prof-city').value)) {
+        SD.lookup($id('prof-city').value).then(p => { if (p) { $id('prof-city').value = p; $id('profile-page-form').requestSubmit(); } else { msg.textContent = 'Could not find that place. Check the spelling or try the nearest town.'; } });
+        return;
+      }
       for (const [id, key] of Object.entries(map)) data.profile[key] = $id(id).value.trim();
       data.profile.bgImage = image;
       SD.save(data); msg.textContent = 'Profile preferences saved.'; showTimings();
