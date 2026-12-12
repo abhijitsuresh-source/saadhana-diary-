@@ -253,6 +253,8 @@
   const prof = $('#profile-dialog'), fields = ['name', 'tradition', 'location', 'malaSize'];
   const ids = ['#profile-name', '#profile-tradition', '#profile-location', '#profile-mala-size'];
   $('#open-profile-btn').onclick = () => {
+    /* A profile that is already filled in opens the full page; the popup is only for first-time setup. */
+    if (data.profile.name || data.profile.location) { location.href = 'profile.html'; return; }
     ids.forEach((id, i) => { $(id).value = data.profile[fields[i]] || (i === 3 ? 108 : ''); });
     prof.showModal();
   };
