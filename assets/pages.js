@@ -357,6 +357,7 @@
         name.textContent = `Selected: ${file.name}. Save profile to keep it.`;
         URL.revokeObjectURL(img.src);
       };
+      img.onerror = () => { name.textContent = 'This picture type cannot be read. Please choose a JPG or PNG.'; };
       img.src = URL.createObjectURL(file);
     };
     $id('reset-bg-btn').onclick = () => { image = ''; slider.value = 55; apply(); name.textContent = 'Default artwork. Save profile to keep it.'; };
