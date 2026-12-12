@@ -1,4 +1,4 @@
-/* Logto sends the browser back here after sign-in. Trade the code for tokens, then open the diary. */
+/* Google sends the browser back here after sign-in. Trade the code for tokens, then open the diary. */
 (function () {
   'use strict';
   const A = window.SDAuth, msg = document.getElementById('cb-msg'), retry = document.getElementById('cb-retry');

@@ -1,4 +1,4 @@
-/* Sign-in landing page. Logto shows the actual sign-in and sign-up screens. */
+/* Sign-in landing page. Google shows the actual sign-in and sign-up screens. */
 (function () {
   'use strict';
   const A = window.SDAuth, $ = id => document.getElementById(id);
@@ -8,7 +8,7 @@
   function msg(text, bad) { const m = $('auth-msg'); m.textContent = text || ''; m.style.color = bad ? '#b3261e' : ''; show(m, !!text); }
 
   if (!A || !A.configured) {
-    show($('signin-btn'), false); show($('signup-btn'), false); show($('local-link'), true);
+    show($('signin-btn'), false); show($('local-link'), true);
     $('login-lead').textContent = 'Accounts are not set up yet. You can still use the diary in this browser.';
     msg('Without an account your diary is saved in this browser only.');
     return;
@@ -17,10 +17,9 @@
 
   A.user().then(u => { if (u && !q.get('deleted')) location.replace(next); });
   const go = mode => async () => {
-    msg(''); $('signin-btn').disabled = $('signup-btn').disabled = true;
+    msg(''); $('signin-btn').disabled = true;
     try { await A.signIn(next, mode); }
-    catch (e) { msg('Could not reach the sign-in service. Check your connection and try again.', true); $('signin-btn').disabled = $('signup-btn').disabled = false; }
+    catch (e) { msg('Could not reach the sign-in service. Check your connection and try again.', true); $('signin-btn').disabled = false; }
   };
   $('signin-btn').onclick = go('signIn');
-  $('signup-btn').onclick = go('signUp');
 })();

@@ -1,11 +1,11 @@
 /* Sadhana Diaries: boot and sync runtime.
  *
  * Loaded at the end of every app page with data-page="assets/<page>.js". It:
- *   1. checks the visitor is signed in with Logto (otherwise sends them to login.html),
+ *   1. checks the visitor is signed in with Supabase (otherwise sends them to login.html),
  *   2. loads their diary from the database (or from this device's copy if offline),
  *   3. only then runs the page's own script, so the pages see the data as before,
  *   4. saves every later change to the database in the background.
- * With no Logto/Supabase settings in config.js it falls back to local mode (this browser only).
+ * With no Supabase/Supabase settings in config.js it falls back to local mode (this browser only).
  */
 (function () {
   'use strict';
@@ -52,12 +52,12 @@
     const next = A.pages.includes(file) ? '?next=' + encodeURIComponent(file) : '';
     location.replace('login.html' + next);
   }
-  /* Logto would not give us a token: go back through Logto once. If that already happened a moment ago,
+  /* Supabase would not give us a token: go back through Supabase once. If that already happened a moment ago,
      stop and explain instead of bouncing forever. */
   function reauth() {
     const last = Number(sessionStorage.getItem(REAUTH) || 0);
     if (Date.now() - last < 60000) {
-      const e = new Error('Sign-in keeps failing. The most common cause is the API resource: check that the identifier in config.js matches the one in Logto, and that your app is allowed to use it (SETUP.md, step 2).');
+      const e = new Error('Sign-in keeps failing. Check that Google sign-in is switched on in Supabase (see SETUP.md).');
       e.setup = true; return Promise.reject(e);
     }
     sessionStorage.setItem(REAUTH, String(Date.now()));
@@ -156,7 +156,7 @@
     } catch (e) {
       if (e.noToken) { redirected = true; await reauth(); return; }
       if (e.kind === 'auth') {
-        const s = new Error('You are signed in, but the database did not accept your login. This is a setup problem, not a problem with your account. See SETUP.md, "Connect Logto to Supabase".');
+        const s = new Error('You are signed in, but the database did not accept your login. This is a setup problem, not a problem with your account. See SETUP.md, "Connect Supabase to Supabase".');
         s.setup = true; throw s;
       }
       if (!cached) throw e;
@@ -249,20 +249,14 @@
       if (!confirm('Delete your account and every sadhana, log and entry in it? This cannot be undone.')) return;
       if (prompt('Type DELETE to confirm.') !== 'DELETE') return;
       try {
-        const token = await A.token();
         const files = await sb.storage.from(BUCKET).list(uid);
         if (files.data && files.data.length) await sb.storage.from(BUCKET).remove(files.data.map(f => uid + '/' + f.name));
         const r = await sb.rpc('delete_my_account');
         if (r.error) throw r.error;
         engine.stop(); signingOut = true;
         [cacheKey, LAST, 'sadhana-diaries:imported:' + uid].forEach(k => localStorage.removeItem(k));
-        /* The login itself lives in Logto; a small server function removes it. */
-        let note = '';
-        try {
-          const res = await fetch('/api/delete-account', { method: 'POST', headers: { Authorization: 'Bearer ' + token } });
-          if (!res.ok) note = 'Your diary was deleted, but your login could not be removed automatically. Please contact support.';
-        } catch (e) { note = 'Your diary was deleted, but your login could not be removed automatically. Please contact support.'; }
-        if (note) alert(note);
+        const gone = await sb.rpc('delete_my_login');
+        if (gone.error) alert('Your diary was deleted, but your login could not be removed automatically. Please contact support.');
         await A.signOut();
       } catch (e) { msg('Could not delete the account: ' + (e.message || 'please try again.')); }
     };
