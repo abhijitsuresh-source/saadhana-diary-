@@ -310,14 +310,18 @@
         return dirty;
       },
       /* Replace everything with what the server has. */
-      async pull(retried) {
-        const res = await rpc('sync_pull', {});
-        const kind = classify(res);
-        if (kind === 'auth' && !retried && await refreshAuth()) return this.pull(true);   /* once only */
-        if (res.error) { const e = new Error(res.error.message || 'Could not load your diary'); e.kind = kind; e.code = res.error.code; e.noToken = /SD_NO_TOKEN/.test(String(res.error.message)); throw e; }
-        const blob = fromPull(res.data);
+      async pull() {
+        const blob = await this.fetch();
         data = blob; snapshot = toRows(blob); dirty = false; persist();
         return blob;
+      },
+      /* Read the server's copy and hand it back, with the same error details as pull(), without changing anything here. */
+      async fetch(retried) {
+        const res = await rpc('sync_pull', {});
+        const kind = classify(res);
+        if (kind === 'auth' && !retried && await refreshAuth()) return this.fetch(true);   /* once only */
+        if (res.error) { const e = new Error(res.error.message || 'Could not load your diary'); e.kind = kind; e.code = res.error.code; e.noToken = /SD_NO_TOKEN/.test(String(res.error.message)); throw e; }
+        return fromPull(res.data);
       },
       /* Look at the server without changing anything here. */
       async peek() {

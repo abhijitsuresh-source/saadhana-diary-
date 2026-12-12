@@ -143,26 +143,27 @@
       storage: { read: () => read(cacheKey), write: v => write(cacheKey, v) },
     });
 
+    /* A copy saved on this device is shown straight away and checked against the account in the background.
+       Only a first visit (nothing saved here yet) has to wait for the network. */
     const cached = read(cacheKey);
+    const fromDevice = !!(cached && cached.data);
     let data;
-    try {
-      if (cached && cached.dirty) {                  /* unsynced changes from last time: send them first */
-        engine.restore(cached);
-        const ok = await engine.flush();
-        data = ok ? await engine.pull().catch(() => cached.data) : cached.data;
-      } else {
+    if (fromDevice) {
+      engine.restore(cached);
+      data = cached.data;
+    } else {
+      try {
         data = await engine.pull();
+      } catch (e) {
+        if (e.noToken) { redirected = true; await reauth(); return; }
+        if (e.kind === 'auth') {
+          const s = new Error('You are signed in, but the database did not accept your login. This is a setup problem, not a problem with your account. See SETUP.md, "Connect Supabase to Supabase".');
+          s.setup = true; throw s;
+        }
+        throw e;
       }
-    } catch (e) {
-      if (e.noToken) { redirected = true; await reauth(); return; }
-      if (e.kind === 'auth') {
-        const s = new Error('You are signed in, but the database did not accept your login. This is a setup problem, not a problem with your account. See SETUP.md, "Connect Supabase to Supabase".');
-        s.setup = true; throw s;
-      }
-      if (!cached) throw e;
-      engine.restore(cached); data = cached.data; onStatus('offline', e);
+      sessionStorage.removeItem(REAUTH);
     }
-    sessionStorage.removeItem(REAUTH);
     await signBackground(data);
     SD.attach(data);
     SD.persist = d => { handleBackground(d); engine.changed(d); };
@@ -185,9 +186,31 @@
       localStorage.setItem(flag, '1');
     }
     watchForOtherDevices();
+    if (fromDevice) backgroundCheck();
   }
 
   /* ------------------------------------------------------------ other devices and connectivity */
+  /* The account has something newer than what is on screen. Never reload on our own: offer it, so nothing on
+     screen is lost. Tapping makes the fresh copy this device's copy first, so the reload shows it. */
+  function offerRefresh(fresh) {
+    if (file === 'new-entry.html') return;
+    say('Changes from another device. Tap to refresh.', { onClick: () => { if (engine && !engine.dirty) engine.adopt(fresh); location.reload(); } });
+  }
+  /* After showing this device's copy: send anything not yet synced, then compare with the account. */
+  async function backgroundCheck() {
+    try {
+      if (engine.dirty && !(await engine.flush())) return;   /* offline or rejected: the status chip already says so */
+      if (engine.dirty) return;                               /* edited meanwhile: the next check will compare */
+      const fresh = await engine.fetch();
+      sessionStorage.removeItem(REAUTH);
+      if (engine.dirty || C.stable(C.toRows(fresh)) === C.stable(engine.snapshot)) return;
+      offerRefresh(fresh);
+    } catch (e) {
+      if (e.noToken) { redirected = true; reauth().catch(err => fatal(err.message)); return; }
+      if (e.kind === 'auth') return fatal('You are signed in, but the database did not accept your login. This is a setup problem, not a problem with your account. See SETUP.md, "Connect Supabase to Supabase".', () => { sessionStorage.removeItem(REAUTH); location.reload(); });
+      onStatus('offline', e);
+    }
+  }
   let lastCheck = Date.now();
   function watchForOtherDevices() {
     const check = async () => {
@@ -196,8 +219,7 @@
       try {
         const fresh = await engine.peek();
         if (engine.dirty || C.stable(C.toRows(fresh)) === C.stable(engine.snapshot)) return;
-        /* Never reload on our own: offer it, so nothing on screen is lost. */
-        if (file !== 'new-entry.html') say('Changes from another device. Tap to refresh.', { onClick: () => location.reload() });
+        offerRefresh(fresh);
       } catch (e) { /* offline or signed out: nothing to do */ }
     };
     document.addEventListener('visibilitychange', () => {
