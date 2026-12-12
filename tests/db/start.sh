@@ -7,7 +7,7 @@ PGBIN="$(ls -d /usr/lib/postgresql/*/bin | head -1)"
 DATA="${PGTEST_DIR:-/tmp/sadhana-pg}"
 PORT="${PGTEST_PORT:-54329}"
 REST_PORT="${PGTEST_REST_PORT:-3399}"
-JWT_SECRET="${PGTEST_JWT_SECRET:-test-secret-test-secret-test-secret-123}"
+JWKS="$HERE/test-jwks.json"   # Supabase verifies Logto tokens against its JWKS; PostgREST does the same here
 POSTGREST="${POSTGREST_BIN:-/home/claude/pgtest/postgrest}"
 
 if [ ! -d "$DATA" ]; then
@@ -26,7 +26,7 @@ cat > /tmp/postgrest.conf <<CONF
 db-uri = "postgres://authenticator:pgtest@127.0.0.1:$PORT/sadhana"
 db-schemas = "public"
 db-anon-role = "anon"
-jwt-secret = "$JWT_SECRET"
+jwt-secret = "@$JWKS"
 server-port = $REST_PORT
 db-max-rows = 1000
 CONF

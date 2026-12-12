@@ -1,0 +1,6 @@
+{
+  "name": "sadhana-diaries-web",
+  "private": true,
+  "description": "Static site. The only server code is api/delete-account.js, which needs jose.",
+  "dependencies": { "jose": "^5.9.0" }
+}

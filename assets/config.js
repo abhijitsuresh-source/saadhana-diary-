@@ -1,13 +1,15 @@
-/* Public settings for the Supabase project. Fill these in (see SETUP.md).
+/* Public settings. Fill these in (see SETUP.md). None of these values are secret.
  *
- * The anon key is meant to be public: it only identifies the project. What each person can
- * read or change is decided by row level security in the database, not by hiding this key.
- * Never put the service_role key here.
+ * Sign-in is handled by Logto. Your data lives in Supabase, which trusts Logto's tokens.
+ * What each person can read or change is decided by row level security in the database,
+ * not by hiding these values. Never put a Supabase service_role key or a Logto app secret here.
  *
- * Leave supabaseUrl empty to run in local mode (data stays in this browser, no accounts). */
+ * Leave any of the first five empty to run in local mode (data stays in this browser, no accounts). */
 window.SD_CONFIG = {
+  logtoEndpoint: '',        // e.g. https://your-tenant.logto.app
+  logtoAppId: '',           // Logto > Applications > your Single Page App > App ID
+  logtoApiResource: '',     // Logto > API resources > the indicator you created, e.g. https://api.sadhanadiary.app
   supabaseUrl: '',          // e.g. https://abcdefgh.supabase.co
-  supabaseAnonKey: '',      // Project Settings > API > anon / public key
-  googleLogin: false,       // set true after enabling Google in Supabase > Authentication > Providers
-  siteUrl: '',              // optional: https://your-domain.com (defaults to the current origin)
+  supabaseAnonKey: '',      // Supabase > Project Settings > API Keys > publishable / anon key
+  siteUrl: '',              // optional: https://your-domain.com (defaults to the current address)
 };

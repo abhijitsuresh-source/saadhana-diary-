@@ -1,6 +1,10 @@
 -- Sadhana Diaries: initial schema.
 -- Safe to run more than once (idempotent). Run in the Supabase SQL editor, or `supabase db push`.
 --
+-- Sign-in is handled by Logto. Supabase trusts Logto's tokens (Authentication > Third-Party Auth >
+-- Custom OIDC), so a person is identified by the token's `sub` claim, a text id such as "a1b2c3d4e5f6".
+-- There is no link to Supabase's own auth.users table.
+--
 -- Model: one user owns profile, sadhanas (each with practices), per-day logs,
 -- free-form entries and per-sitting times. Every table is protected by row level
 -- security: a signed-in user can only ever see and change rows where user_id = their id.
@@ -15,9 +19,18 @@ begin
   return new;
 end $$;
 
+-- The signed-in person's id: the `sub` claim of the token Supabase accepted.
+-- (auth.uid() cannot be used: it requires a UUID, and Logto ids are not UUIDs.)
+create or replace function public.current_user_id() returns text
+language sql stable set search_path = public, pg_temp as $$
+  select nullif(auth.jwt() ->> 'sub', '')
+$$;
+revoke all on function public.current_user_id() from public, anon;
+grant execute on function public.current_user_id() to authenticated;
+
 -- ---------------------------------------------------------------- tables
 create table if not exists public.profiles (
-  user_id          uuid primary key references auth.users (id) on delete cascade,
+  user_id          text primary key check (char_length(user_id) between 1 and 128),
   name             text not null default '' check (char_length(name) <= 200),
   age              integer check (age is null or age between 1 and 120),
   tradition        text not null default '' check (char_length(tradition) <= 300),
@@ -34,7 +47,7 @@ create table if not exists public.profiles (
 );
 
 create table if not exists public.sadhanas (
-  user_id       uuid not null references auth.users (id) on delete cascade,
+  user_id      text not null check (char_length(user_id) between 1 and 128),
   id            text not null check (char_length(id) between 1 and 64),
   name          text not null default '' check (char_length(name) <= 500),
   kind          text not null default 'daily' check (char_length(kind) <= 40),
@@ -57,7 +70,7 @@ create table if not exists public.sadhanas (
 );
 
 create table if not exists public.practices (
-  user_id     uuid not null references auth.users (id) on delete cascade,
+  user_id      text not null check (char_length(user_id) between 1 and 128),
   id          text not null check (char_length(id) between 1 and 64),
   sadhana_id  text not null,
   position    integer not null default 0,
@@ -75,7 +88,7 @@ create table if not exists public.practices (
 create index if not exists practices_sadhana_idx on public.practices (user_id, sadhana_id);
 
 create table if not exists public.logs (
-  user_id      uuid not null references auth.users (id) on delete cascade,
+  user_id      text not null check (char_length(user_id) between 1 and 128),
   log_date     date not null,
   practice_id  text not null,
   status       text not null default 'done' check (char_length(status) <= 20),
@@ -90,7 +103,7 @@ create table if not exists public.logs (
 create index if not exists logs_user_date_idx on public.logs (user_id, log_date);
 
 create table if not exists public.entries (
-  user_id     uuid not null references auth.users (id) on delete cascade,
+  user_id      text not null check (char_length(user_id) between 1 and 128),
   id          text not null check (char_length(id) between 1 and 64),
   entry_date  date not null,
   mantra      text not null default '' check (char_length(mantra) <= 500),
@@ -104,7 +117,7 @@ create table if not exists public.entries (
 create index if not exists entries_user_date_idx on public.entries (user_id, entry_date);
 
 create table if not exists public.sitting_times (
-  user_id    uuid not null references auth.users (id) on delete cascade,
+  user_id      text not null check (char_length(user_id) between 1 and 128),
   log_date   date not null,
   sitting    text not null check (char_length(sitting) between 1 and 40),
   time       text not null default '' check (char_length(time) <= 8),
@@ -134,30 +147,15 @@ begin
     execute format('grant select, insert, update, delete on public.%I to authenticated', t);
     execute format('drop policy if exists "own rows" on public.%I', t);
     execute format('create policy "own rows" on public.%I for all to authenticated
-                    using (user_id = (select auth.uid()))
-                    with check (user_id = (select auth.uid()))', t);
+                    using (user_id = (select public.current_user_id()))
+                    with check (user_id = (select public.current_user_id()))', t);
   end loop;
 end $$;
-
--- ---------------------------------------------------------------- new user -> empty profile
-create or replace function public.handle_new_user() returns trigger
-language plpgsql security definer set search_path = public, pg_temp as $$
-begin
-  insert into public.profiles (user_id, name)
-  values (new.id, left(coalesce(new.raw_user_meta_data ->> 'name',
-                                new.raw_user_meta_data ->> 'full_name', ''), 200))
-  on conflict (user_id) do nothing;
-  return new;
-end $$;
-
-drop trigger if exists on_auth_user_created on auth.users;
-create trigger on_auth_user_created after insert on auth.users
-  for each row execute function public.handle_new_user();
 
 -- ---------------------------------------------------------------- sync_pull: everything in one value
 create or replace function public.sync_pull() returns jsonb
 language plpgsql stable security invoker set search_path = public, pg_temp as $$
-declare uid uuid := auth.uid();
+declare uid text := public.current_user_id();
 begin
   if uid is null then raise exception 'not authenticated' using errcode = '28000'; end if;
   return jsonb_build_object(
@@ -183,7 +181,7 @@ end $$;
 -- payload: { profile?, up: {sadhanas,practices,logs,entries,times}, del: {...keys} }
 create or replace function public.sync_apply(p jsonb) returns void
 language plpgsql security invoker set search_path = public, pg_temp as $$
-declare uid uuid := auth.uid();
+declare uid text := public.current_user_id();
 begin
   if uid is null then raise exception 'not authenticated' using errcode = '28000'; end if;
   if jsonb_typeof(p) is distinct from 'object' then
@@ -273,13 +271,18 @@ begin
   on conflict (user_id, log_date, sitting) do update set time = excluded.time;
 end $$;
 
--- ---------------------------------------------------------------- delete my account
--- The app removes the user's storage object first (SQL cannot delete the stored file itself).
+-- ---------------------------------------------------------------- delete my data
+-- Removes every row that belongs to the caller. The app removes the stored artwork first (SQL cannot
+-- delete the file itself) and then asks the small server function to delete the Logto login.
 create or replace function public.delete_my_account() returns void
-language plpgsql security definer set search_path = public, auth, pg_temp as $$
+language plpgsql security invoker set search_path = public, pg_temp as $$
+declare uid text := public.current_user_id();
 begin
-  if auth.uid() is null then raise exception 'not authenticated' using errcode = '28000'; end if;
-  delete from auth.users where id = auth.uid();  -- cascades to every table above
+  if uid is null then raise exception 'not authenticated' using errcode = '28000'; end if;
+  delete from public.sadhanas      where user_id = uid;   -- cascades to practices and logs
+  delete from public.entries       where user_id = uid;
+  delete from public.sitting_times where user_id = uid;
+  delete from public.profiles      where user_id = uid;
 end $$;
 
 revoke all on function public.sync_pull()          from public, anon;
@@ -301,11 +304,11 @@ drop policy if exists "backgrounds: insert own" on storage.objects;
 drop policy if exists "backgrounds: update own" on storage.objects;
 drop policy if exists "backgrounds: delete own" on storage.objects;
 create policy "backgrounds: read own"   on storage.objects for select to authenticated
-  using (bucket_id = 'backgrounds' and (storage.foldername(name))[1] = (select auth.uid())::text);
+  using (bucket_id = 'backgrounds' and (storage.foldername(name))[1] = (select public.current_user_id()));
 create policy "backgrounds: insert own" on storage.objects for insert to authenticated
-  with check (bucket_id = 'backgrounds' and (storage.foldername(name))[1] = (select auth.uid())::text);
+  with check (bucket_id = 'backgrounds' and (storage.foldername(name))[1] = (select public.current_user_id()));
 create policy "backgrounds: update own" on storage.objects for update to authenticated
-  using (bucket_id = 'backgrounds' and (storage.foldername(name))[1] = (select auth.uid())::text)
-  with check (bucket_id = 'backgrounds' and (storage.foldername(name))[1] = (select auth.uid())::text);
+  using (bucket_id = 'backgrounds' and (storage.foldername(name))[1] = (select public.current_user_id()))
+  with check (bucket_id = 'backgrounds' and (storage.foldername(name))[1] = (select public.current_user_id()));
 create policy "backgrounds: delete own" on storage.objects for delete to authenticated
-  using (bucket_id = 'backgrounds' and (storage.foldername(name))[1] = (select auth.uid())::text);
+  using (bucket_id = 'backgrounds' and (storage.foldername(name))[1] = (select public.current_user_id()));

@@ -253,6 +253,7 @@
     const err = res && res.error;
     if (!err) return null;
     const status = res.status || err.status || 0, msg = String(err.message || '');
+    if (err.code === 'SD_NO_TOKEN' || /SD_NO_TOKEN/.test(msg)) return 'auth';   /* Logto would not give us a token */
     if (!status || /failed to fetch|networkerror|load failed|network request failed|fetch failed/i.test(msg)) return 'network';
     if (status === 401 || err.code === 'PGRST301' || err.code === '28000' || /jwt/i.test(msg)) return 'auth';
     if (status >= 500 || status === 429 || status === 408) return 'transient';
@@ -309,11 +310,11 @@
         return dirty;
       },
       /* Replace everything with what the server has. */
-      async pull() {
+      async pull(retried) {
         const res = await rpc('sync_pull', {});
         const kind = classify(res);
-        if (kind === 'auth' && await refreshAuth()) return this.pull();
-        if (res.error) { const e = new Error(res.error.message || 'Could not load your diary'); e.kind = kind; throw e; }
+        if (kind === 'auth' && !retried && await refreshAuth()) return this.pull(true);   /* once only */
+        if (res.error) { const e = new Error(res.error.message || 'Could not load your diary'); e.kind = kind; e.code = res.error.code; e.noToken = /SD_NO_TOKEN/.test(String(res.error.message)); throw e; }
         const blob = fromPull(res.data);
         data = blob; snapshot = toRows(blob); dirty = false; persist();
         return blob;

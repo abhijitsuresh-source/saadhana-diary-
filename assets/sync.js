@@ -1,19 +1,19 @@
 /* Sadhana Diaries: boot and sync runtime.
  *
  * Loaded at the end of every app page with data-page="assets/<page>.js". It:
- *   1. checks the visitor is signed in (otherwise sends them to login.html),
+ *   1. checks the visitor is signed in with Logto (otherwise sends them to login.html),
  *   2. loads their diary from the database (or from this device's copy if offline),
  *   3. only then runs the page's own script, so the pages see the data as before,
  *   4. saves every later change to the database in the background.
- * With no Supabase settings in config.js it falls back to local mode (this browser only).
+ * With no Logto/Supabase settings in config.js it falls back to local mode (this browser only).
  */
 (function () {
   'use strict';
-  const C = window.SDCore, CFG = window.SD_CONFIG || {}, sb = window.SD_client;
+  const C = window.SDCore, A = window.SDAuth, CFG = window.SD_CONFIG || {}, sb = window.SD_client;
   const me = document.currentScript, pageScript = me && me.dataset.page;
   const file = (location.pathname.split('/').pop() || 'index.html');
-  const LEGACY = 'sadhana-diaries:v1', LAST = 'sadhana-diaries:last-user';
-  const PAGES = ['index.html', 'dates.html', 'history.html', 'sankalpas.html', 'new-entry.html', 'profile.html'];
+  const LEGACY = 'sadhana-diaries:v1', LAST = 'sadhana-diaries:last-user', REAUTH = 'sadhana-diaries:reauth';
+  const remote = !!(A && A.configured && sb);
 
   const read = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
   const write = (k, v) => localStorage.setItem(k, JSON.stringify(v));
@@ -42,14 +42,26 @@
     if (state === 'saving') say('Saving…');
     else if (state === 'saved') say('Saved', { hideAfter: 1500 });
     else if (state === 'offline') say('Offline. Saved on this device, will sync when you are back online.', { bad: true });
-    else if (state === 'signedout') say('Session expired. Tap to sign in again.', { bad: true, onClick: toLogin });
+    else if (state === 'signedout') say('Session expired. Tap to sign in again.', { bad: true, onClick: () => reauth().catch(e => say(e.message, { bad: true })) });
     else if (state === 'error') say('Could not save to your account. Tap to retry.', { bad: true, onClick: () => engine && engine.retryNow() });
     if (err && window.console) console.warn('[sync]', state, err.message || err);
   };
 
+  /* ------------------------------------------------------------ getting signed in */
   function toLogin() {
-    const next = PAGES.includes(file) ? '?next=' + encodeURIComponent(file) : '';
+    const next = A.pages.includes(file) ? '?next=' + encodeURIComponent(file) : '';
     location.replace('login.html' + next);
+  }
+  /* Logto would not give us a token: go back through Logto once. If that already happened a moment ago,
+     stop and explain instead of bouncing forever. */
+  function reauth() {
+    const last = Number(sessionStorage.getItem(REAUTH) || 0);
+    if (Date.now() - last < 60000) {
+      const e = new Error('Sign-in keeps failing. The most common cause is the API resource: check that the identifier in config.js matches the one in Logto, and that your app is allowed to use it (SETUP.md, step 2).');
+      e.setup = true; return Promise.reject(e);
+    }
+    sessionStorage.setItem(REAUTH, String(Date.now()));
+    return A.signIn(file, 'signIn');
   }
   const loadScript = src => new Promise((ok, fail) => {
     const s = document.createElement('script');
@@ -59,14 +71,14 @@
   function fatal(message, retry) {
     document.documentElement.classList.add('sd-ready');
     const box = document.createElement('div');
-    box.style.cssText = 'max-width:420px;margin:20vh auto;padding:24px;text-align:center;font:16px/1.5 system-ui,sans-serif;color:#3b2f2f';
+    box.style.cssText = 'max-width:460px;margin:20vh auto;padding:24px;text-align:center;font:16px/1.5 system-ui,sans-serif;color:#3b2f2f';
     box.innerHTML = '<p style="margin:0 0 12px"></p><button type="button" style="padding:8px 16px;border-radius:6px;border:1px solid #888;background:#fff;cursor:pointer">Try again</button>';
     box.firstChild.textContent = message;
     box.lastChild.onclick = retry || (() => location.reload());
     document.body.replaceChildren(box);
   }
 
-  let engine = null, uid = null, cacheKey = null, uploadedImg = null;
+  let engine = null, uid = null, cacheKey = null, uploadedImg = null, signingOut = false, redirected = false;
 
   /* ------------------------------------------------------------ background artwork */
   const BUCKET = 'backgrounds';
@@ -110,39 +122,53 @@
   }
 
   async function bootRemote() {
-    const { data: { session } } = await sb.auth.getSession();
-    uid = session && session.user && session.user.id;
+    const who = await A.user();
+    uid = who && who.id;
     if (!uid) {
-      const last = read(LAST);                       /* offline with an expired session: keep using this device's copy */
+      const last = read(LAST);                       /* offline with no stored sign-in: keep using this device's copy */
       if (!navigator.onLine && last && last.uid) uid = last.uid;
-      else return toLogin();
+      else { redirected = true; return toLogin(); }
     }
     cacheKey = 'sadhana-diaries:v2:' + uid;
     write(LAST, { uid });
 
-    const refreshAuth = async () => { try { const r = await sb.auth.refreshSession(); return !r.error && !!r.data.session; } catch (e) { return false; } };
+    /* supabase-js reports problems as values, but guard against a thrown error too */
+    const rpc = async (n, a) => {
+      try { return await sb.rpc(n, a); }
+      catch (e) { return { data: null, error: { message: e.message, code: e.code || '' }, status: 0 }; }
+    };
+    const refreshAuth = async () => { try { await A.token(); return true; } catch (e) { return false; } };
     engine = C.createEngine({
-      rpc: (n, a) => sb.rpc(n, a), refreshAuth, status: onStatus,
+      rpc, refreshAuth, status: onStatus,
       storage: { read: () => read(cacheKey), write: v => write(cacheKey, v) },
     });
 
     const cached = read(cacheKey);
     let data;
-    if (cached && cached.dirty) {                    /* unsynced changes from last time: send them first */
-      engine.restore(cached);
-      const ok = await engine.flush();
-      data = ok ? await engine.pull().catch(() => cached.data) : cached.data;
-    } else {
-      try { data = await engine.pull(); }
-      catch (e) {
-        if (e.kind === 'auth') return toLogin();
-        if (!cached) throw e;
-        engine.restore(cached); data = cached.data; onStatus('offline', e);
+    try {
+      if (cached && cached.dirty) {                  /* unsynced changes from last time: send them first */
+        engine.restore(cached);
+        const ok = await engine.flush();
+        data = ok ? await engine.pull().catch(() => cached.data) : cached.data;
+      } else {
+        data = await engine.pull();
       }
+    } catch (e) {
+      if (e.noToken) { redirected = true; await reauth(); return; }
+      if (e.kind === 'auth') {
+        const s = new Error('You are signed in, but the database did not accept your login. This is a setup problem, not a problem with your account. See SETUP.md, "Connect Logto to Supabase".');
+        s.setup = true; throw s;
+      }
+      if (!cached) throw e;
+      engine.restore(cached); data = cached.data; onStatus('offline', e);
     }
+    sessionStorage.removeItem(REAUTH);
     await signBackground(data);
     SD.attach(data);
     SD.persist = d => { handleBackground(d); engine.changed(d); };
+
+    /* First visit: use the name from the sign-up form. */
+    if (who && who.name && !data.profile.name) { data.profile.name = who.name; engine.changed(data); }
 
     /* A diary saved in this browser before accounts existed: offer to bring it in, once. */
     const legacy = read(LEGACY), flag = 'sadhana-diaries:imported:' + uid;
@@ -158,13 +184,11 @@
       }
       localStorage.setItem(flag, '1');
     }
-
-    sb.auth.onAuthStateChange(evt => { if (evt === 'SIGNED_OUT' && !signingOut) toLogin(); });
     watchForOtherDevices();
   }
 
   /* ------------------------------------------------------------ other devices and connectivity */
-  let lastCheck = Date.now(), signingOut = false;
+  let lastCheck = Date.now();
   function watchForOtherDevices() {
     const check = async () => {
       if (!engine || engine.dirty || Date.now() - lastCheck < 15000 || !navigator.onLine) return;
@@ -188,7 +212,7 @@
   function accountCard() {
     const cards = document.querySelectorAll('main article');
     const last = cards[cards.length - 1];
-    if (!last || !sb) return;
+    if (!last || !remote) return;
     const card = last.cloneNode(false);
     const btn = 'inline-flex items-center gap-xs px-md py-sm rounded bg-surface-container-low border border-outline-variant text-on-surface hover:bg-surface-container cursor-pointer w-fit transition-colors duration-state-change font-label text-label-lg';
     card.innerHTML =
@@ -203,7 +227,7 @@
       '<p id="acct-msg" class="font-body text-body-sm text-on-surface-variant hidden"></p>';
     last.after(card);
     const $ = id => card.querySelector('#' + id), msg = t => { const m = $('acct-msg'); m.textContent = t; m.classList.remove('hidden'); };
-    sb.auth.getUser().then(r => { $('acct-email').textContent = (r.data.user && r.data.user.email) || ''; });
+    A.user().then(u => { $('acct-email').textContent = (u && (u.email || u.name)) || ''; });
 
     $('acct-export').onclick = () => {
       const d = JSON.parse(JSON.stringify(SD.load()));
@@ -219,38 +243,43 @@
       if (engine.dirty && !confirm('Some changes have not reached your account yet. Sign out anyway? They stay on this device and sync when you sign back in.')) return;
       signingOut = true;
       if (!engine.dirty) { localStorage.removeItem(cacheKey); localStorage.removeItem(LAST); }
-      await sb.auth.signOut();
-      location.replace('login.html');
+      await A.signOut();
     };
     $('acct-delete').onclick = async () => {
       if (!confirm('Delete your account and every sadhana, log and entry in it? This cannot be undone.')) return;
-      const typed = prompt('Type DELETE to confirm.');
-      if (typed !== 'DELETE') return;
+      if (prompt('Type DELETE to confirm.') !== 'DELETE') return;
       try {
+        const token = await A.token();
         const files = await sb.storage.from(BUCKET).list(uid);
         if (files.data && files.data.length) await sb.storage.from(BUCKET).remove(files.data.map(f => uid + '/' + f.name));
         const r = await sb.rpc('delete_my_account');
         if (r.error) throw r.error;
-        signingOut = true; engine.stop();
+        engine.stop(); signingOut = true;
         [cacheKey, LAST, 'sadhana-diaries:imported:' + uid].forEach(k => localStorage.removeItem(k));
-        await sb.auth.signOut();
-        location.replace('login.html?deleted=1');
+        /* The login itself lives in Logto; a small server function removes it. */
+        let note = '';
+        try {
+          const res = await fetch('/api/delete-account', { method: 'POST', headers: { Authorization: 'Bearer ' + token } });
+          if (!res.ok) note = 'Your diary was deleted, but your login could not be removed automatically. Please contact support.';
+        } catch (e) { note = 'Your diary was deleted, but your login could not be removed automatically. Please contact support.'; }
+        if (note) alert(note);
+        await A.signOut();
       } catch (e) { msg('Could not delete the account: ' + (e.message || 'please try again.')); }
     };
   }
 
   /* ------------------------------------------------------------ go */
   async function start() {
-    if (sb) await bootRemote(); else await bootLocal();
-    if (!sb || uid) {
-      SD.applyBackground();
-      if (pageScript) await loadScript(pageScript);
-      if (file === 'profile.html') accountCard();
-      document.documentElement.classList.add('sd-ready');
-    }
+    if (remote) await bootRemote(); else await bootLocal();
+    if (redirected) return;                          /* on the way to sign-in: leave the page hidden */
+    SD.applyBackground();
+    if (pageScript) await loadScript(pageScript);
+    if (file === 'profile.html') accountCard();
+    document.documentElement.classList.add('sd-ready');
   }
   SD.ready = start().catch(e => {
     console.error(e);
+    if (e && e.setup) return fatal(e.message, () => { sessionStorage.removeItem(REAUTH); location.reload(); });
     fatal(navigator.onLine ? 'Could not load your diary. ' + (e.message || '') : 'You are offline and this device has no saved copy of your diary yet.');
   });
 })();

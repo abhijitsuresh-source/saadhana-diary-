@@ -1,9 +1,10 @@
-/* One Supabase client shared by every page, or null in local mode. */
+/* One Supabase client shared by every page, or null in local mode.
+ * It carries Logto's access token. Supabase checks that token against Logto's public keys
+ * (Authentication > Third-Party Auth) and uses its `sub` claim to decide which rows are yours. */
 window.SD_client = (function () {
   const c = window.SD_CONFIG || {};
-  if (!c.supabaseUrl || !c.supabaseAnonKey || !window.supabase) return null;
+  if (!window.SDAuth || !window.SDAuth.configured || !window.supabase) return null;
   return window.supabase.createClient(c.supabaseUrl, c.supabaseAnonKey, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce',
-      storageKey: 'sadhana-diaries:auth' },
+    accessToken: () => window.SDAuth.token(),
   });
 })();

@@ -1,5 +1,5 @@
 -- Minimal stand-ins for the parts of Supabase the migration depends on.
--- Used only by the local test harness. Never run this on a real Supabase project.
+-- Used only by the local test harness (no auth.users: Logto owns identities). Never run this on a real Supabase project.
 do $$ begin
   if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon nologin noinherit; end if;
   if not exists (select 1 from pg_roles where rolname = 'authenticated') then create role authenticated nologin noinherit; end if;
@@ -9,18 +9,13 @@ end $$;
 grant anon, authenticated, service_role to authenticator;
 
 create schema if not exists auth;
-create table if not exists auth.users (
-  id uuid primary key default gen_random_uuid(),
-  email text unique,
-  raw_user_meta_data jsonb not null default '{}'::jsonb,
-  created_at timestamptz not null default now()
-);
-create or replace function auth.uid() returns uuid language sql stable as $$
-  select coalesce(nullif(current_setting('request.jwt.claim.sub', true), ''),
-                  (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub'))::uuid
+-- Supabase exposes the verified token claims as auth.jwt(); PostgREST sets request.jwt.claims.
+create or replace function auth.jwt() returns jsonb language sql stable as $$
+  select coalesce(nullif(current_setting('request.jwt.claim', true), ''),
+                  nullif(current_setting('request.jwt.claims', true), ''))::jsonb
 $$;
 grant usage on schema auth to anon, authenticated;
-grant execute on function auth.uid() to anon, authenticated;
+grant execute on function auth.jwt() to anon, authenticated;
 
 create schema if not exists storage;
 create table if not exists storage.buckets (
@@ -29,7 +24,7 @@ create table if not exists storage.buckets (
 );
 create table if not exists storage.objects (
   id uuid primary key default gen_random_uuid(), bucket_id text references storage.buckets (id),
-  name text, owner uuid default auth.uid(), created_at timestamptz default now()
+  name text, owner text, created_at timestamptz default now()
 );
 alter table storage.objects enable row level security;
 create or replace function storage.foldername(name text) returns text[] language plpgsql as $$
