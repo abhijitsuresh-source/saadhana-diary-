@@ -2,7 +2,7 @@ import { useEffect, useId, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { Icon } from './Icon'
 
-const SIZES = { sm: 'max-w-sm', md: 'max-w-md', lg: 'max-w-3xl' } as const
+const SIZES = { sm: 'max-w-[24rem]', md: 'max-w-[28rem]', lg: 'max-w-[48rem]' } as const
 
 /** A dialog built on the browser's own <dialog>: focus is trapped, Escape closes, the page behind is inert. */
 export function Modal({

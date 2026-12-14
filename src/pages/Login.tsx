@@ -32,7 +32,7 @@ export default function Login() {
 
   return (
     <main className="min-h-screen flex items-center justify-center px-md py-xl bg-surface text-on-surface font-body antialiased">
-      <div className="w-full max-w-md flex flex-col gap-lg">
+      <div className="w-full max-w-[28rem] flex flex-col gap-lg">
         <div className="text-center flex flex-col gap-xs">
           <h1 className="font-headline text-headline-md text-on-surface">Saadhana Diary</h1>
           <p className="font-body text-body-md text-on-surface-variant">

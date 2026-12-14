@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 
 function Page({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <main className="max-w-2xl mx-auto px-xl py-2xl font-body text-body-md text-on-surface bg-surface min-h-screen flex flex-col gap-md">
+    <main className="max-w-[42rem] mx-auto px-xl py-2xl font-body text-body-md text-on-surface bg-surface min-h-screen flex flex-col gap-md">
       <h1 className="font-headline text-headline-lg">{title}</h1>
       <p className="text-on-surface-variant">Saadhana Diary. Last updated 12 December 2026.</p>
       {children}

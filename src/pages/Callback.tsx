@@ -21,7 +21,7 @@ export default function Callback() {
   if (target) return <Navigate to={target} replace />
   return (
     <main className="min-h-screen flex items-center justify-center px-md bg-surface text-on-surface font-body antialiased">
-      <div className="text-center flex flex-col gap-sm max-w-md">
+      <div className="text-center flex flex-col gap-sm max-w-[28rem]">
         <p role="status" className="font-body text-body-md text-on-surface-variant">
           {error || 'Signing you in…'}
         </p>
