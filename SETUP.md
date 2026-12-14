@@ -1,6 +1,30 @@
 # Setup: Supabase (Google sign-in + database) + Vercel (hosting)
-1. Run both files in supabase/migrations, in order, in Supabase > SQL Editor.
-2. Put your Project URL and publishable key in assets/config.js.
-3. Supabase > Authentication > URL Configuration: Site URL = your site; Redirect URL = https://YOUR-SITE/callback.html
-4. Google Cloud: create a Web OAuth client with Supabase's callback URL, then paste its ID and secret into
-   Supabase > Authentication > Sign In / Providers > Google. Keep "Allow new users to sign up" ON.
+
+The database and sign-in are the same as the original site, so an existing project works as it is.
+
+## 1. Database (once)
+Run both files in `supabase/migrations`, in order, in Supabase → SQL Editor. They create the tables, the
+sync functions, the private `backgrounds` storage bucket, and the account-deletion functions.
+
+## 2. Sign-in (once)
+- Supabase → Authentication → URL Configuration: Site URL = your site, and add the Redirect URL
+  `https://YOUR-SITE/callback.html` (the app still uses this address, so nothing changes for an existing project).
+- Google Cloud: create a Web OAuth client using Supabase's callback URL, then paste its ID and secret into
+  Supabase → Authentication → Sign In / Providers → Google. Keep "Allow new users to sign up" on.
+
+## 3. Tell the app where Supabase is
+Copy `.env.example` to `.env` and fill in the two public values (Supabase → Project Settings → API):
+
+    VITE_SUPABASE_URL=https://xxxx.supabase.co
+    VITE_SUPABASE_ANON_KEY=sb_publishable_...
+
+Both are public by design. Never put a secret or `service_role` key in this project.
+Leave them empty to run in local mode (no accounts; the diary stays in the browser).
+
+## 4. Deploy on Vercel
+Import the repository. Framework preset: Vite (`vercel.json` already sets the build). Add the same two
+variables under Settings → Environment Variables, then deploy. Every push to the main branch deploys again.
+
+## Updating the app
+Built files get a new name whenever their content changes and are cached for a year; only `index.html` is
+re-checked on every visit. So a deploy reaches everyone on their next visit, and nobody has to clear anything.
