@@ -174,7 +174,7 @@ export function toRowsWithReport(input: Partial<Diary> | null | undefined): { ro
     system: clip(pr.system, 40),
     mala_size: intIn(pr.malaSize, 1, 100000),
     display: clip(pr.display, 40),
-    bg_path: pr.bgImage && pr.bgPath ? clip(pr.bgPath, 300) : null,
+    bg_path: pr.bgPath ? clip(pr.bgPath, 300) : null,
     bg_transparency: intIn(pr.bgTransparency, 0, 100),
     since: isDate(data.since) ? data.since : null,
     extra: extras(pr, KNOWN.profile),

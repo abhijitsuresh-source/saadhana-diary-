@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { finishSignIn, isCallback } from '../auth/auth'
 import { isConfigured } from '../lib/supabase'
+import { Logo } from '../ui/Logo'
 
 /** Google sends the browser back here after sign-in. Trade the code for tokens, then open the diary. */
 export default function Callback() {
@@ -21,7 +22,8 @@ export default function Callback() {
   if (target) return <Navigate to={target} replace />
   return (
     <main className="min-h-screen flex items-center justify-center px-md bg-surface text-on-surface font-body antialiased">
-      <div className="text-center flex flex-col gap-sm max-w-[28rem]">
+      <div className="text-center flex flex-col items-center gap-sm max-w-[28rem]">
+        <Logo size={56} />
         <p role="status" className="font-body text-body-md text-on-surface-variant">
           {error || 'Signing you in…'}
         </p>

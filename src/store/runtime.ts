@@ -210,8 +210,8 @@ export class DiaryRuntime {
 
   private persist(next: Diary): void {
     if (this.engine) {
-      this.handleBackground(next)
       this.engine.changed(next)
+      this.handleBackground(next) // after saving: it may make a newer change of its own
     } else
       try {
         this.write(KEYS.legacy, next)
@@ -241,8 +241,8 @@ export class DiaryRuntime {
   private handleBackground(d: Diary): void {
     const { backgrounds } = this.deps
     if (!backgrounds || !this.engine) return
-    const img = d.profile.bgImage ?? ''
-    if (img.startsWith('data:') && img !== this.uploadedImage) {
+    const img = d.profile.bgImage
+    if (img?.startsWith('data:') && img !== this.uploadedImage) {
       this.uploadedImage = img
       const old = d.profile.bgPath
       backgrounds.upload(img, this.deps.userId).then(
@@ -259,7 +259,8 @@ export class DiaryRuntime {
           this.notice('Background could not be uploaded.')
         },
       )
-    } else if (!img && d.profile.bgPath) {
+    } else if (img === '' && d.profile.bgPath) {
+      // cleared on purpose; undefined just means it has not loaded yet
       const old = d.profile.bgPath
       this.uploadedImage = null
       this.update((draft) => {
@@ -290,9 +291,10 @@ export class DiaryRuntime {
     try {
       if (engine.dirty && !(await engine.flush())) return // offline or rejected: the status already says so
       if (engine.dirty) return // edited meanwhile: the next check will compare
+      const before = engine.snapshot
       const fresh = await engine.fetch()
       this.deps.store.remove('sadhana-diaries:reauth')
-      this.compare(fresh)
+      if (engine.snapshot === before) this.compare(fresh) // a save finished meanwhile: this answer is already out of date
     } catch (e) {
       const pe = e as PullError
       if (pe.noToken) {

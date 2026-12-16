@@ -4,7 +4,7 @@ import { fromPull, toRows } from '../../sync'
 import type { Rpc, RpcResult } from '../../sync'
 import { blob, pullFromRows } from '../../sync/__tests__/fixtures'
 import { DiaryRuntime, KEYS } from '../runtime'
-import type { KeyValueStore } from '../runtime'
+import type { Backgrounds, KeyValueStore } from '../runtime'
 
 const memoryStore = (): KeyValueStore & { data: Map<string, string> } => {
   const data = new Map<string, string>()
@@ -164,5 +164,109 @@ describe('DiaryRuntime', () => {
     const again = new DiaryRuntime(deps({ userId: 'local', store }))
     await again.boot()
     expect(again.getState().diary.entries).toHaveLength(1)
+  })
+})
+
+describe('background artwork', () => {
+  const withBg = (): Diary => {
+    const d = canon(blob())
+    d.profile.bgPath = 'u1/bg-abc.jpg'
+    return d
+  }
+  const sentProfiles = (applied: unknown[]) =>
+    applied.map((a) => (a as { p: { profile?: { bg_path: string | null } } }).p.profile).filter(Boolean)
+  const fakeBackgrounds = (over: Partial<Backgrounds> = {}): Backgrounds & { removed: string[] } => {
+    const removed: string[] = []
+    return {
+      removed,
+      sign: async () => 'https://signed.example/x',
+      upload: async () => 'u1/new.jpg',
+      remove: async (p) => void removed.push(p),
+      ...over,
+    }
+  }
+
+  it('an edit made before the picture has loaded does not erase the saved background', async () => {
+    const { rpc, server } = fakeServer(withBg())
+    let release!: (v: string) => void
+    const bg = fakeBackgrounds({
+      sign: () =>
+        new Promise<string>((r) => {
+          release = r
+        }),
+    })
+    const rt = new DiaryRuntime(deps({ rpc, backgrounds: bg }))
+    await rt.boot()
+    rt.update((d) => {
+      d.logs['2026-12-12'] = { lq1aaaaa100001: { status: 'done', count: 108, time: '' } }
+    })
+    await rt.flush()
+    release('https://signed.example/x')
+    await rt.flush()
+    expect(sentProfiles(server.applied).every((p) => p?.bg_path === 'u1/bg-abc.jpg')).toBe(true)
+    expect(rt.getState().diary.profile.bgPath).toBe('u1/bg-abc.jpg')
+    expect(bg.removed).toEqual([])
+  })
+
+  it('an edit made while offline (picture could not be fetched) keeps the background too', async () => {
+    const { rpc, server } = fakeServer(withBg())
+    const bg = fakeBackgrounds({
+      sign: async () => {
+        throw new Error('offline')
+      },
+    })
+    const rt = new DiaryRuntime(deps({ rpc, backgrounds: bg }))
+    await rt.boot()
+    rt.update((d) => {
+      d.entries.push({ id: 'e9', date: '2026-12-12', note: 'x' })
+    })
+    await rt.flush()
+    expect(sentProfiles(server.applied).every((p) => p?.bg_path === 'u1/bg-abc.jpg')).toBe(true)
+    expect(bg.removed).toEqual([])
+  })
+
+  it('clearing the picture on purpose removes it from the account', async () => {
+    const { rpc, server } = fakeServer(withBg())
+    const bg = fakeBackgrounds()
+    const rt = new DiaryRuntime(deps({ rpc, backgrounds: bg }))
+    await rt.boot()
+    await vi.waitFor(() => expect(rt.getState().diary.profile.bgImage).toBe('https://signed.example/x'))
+    rt.update((d) => {
+      d.profile.bgImage = ''
+    })
+    await vi.waitFor(() => expect(bg.removed).toEqual(['u1/bg-abc.jpg']))
+    expect(rt.getState().diary.profile.bgPath).toBeUndefined()
+    expect(sentProfiles(server.applied).at(-1)?.bg_path).toBeNull()
+  })
+
+  it('uploading a new picture saves its path and removes the old file', async () => {
+    const { rpc } = fakeServer(withBg())
+    const bg = fakeBackgrounds()
+    const rt = new DiaryRuntime(deps({ rpc, backgrounds: bg }))
+    await rt.boot()
+    rt.update((d) => {
+      d.profile.bgImage = 'data:image/jpeg;base64,AAAA'
+    })
+    await vi.waitFor(() => expect(rt.getState().diary.profile.bgPath).toBe('u1/new.jpg'))
+    await vi.waitFor(() => expect(bg.removed).toEqual(['u1/bg-abc.jpg']))
+  })
+})
+
+describe('checking against the account', () => {
+  it('ignores an answer from the account that a newer local save has already overtaken', async () => {
+    const store = memoryStore()
+    const first = fakeServer(canon(blob()))
+    await new DiaryRuntime(deps({ rpc: first.rpc, store })).boot() // device copy now exists
+
+    const old = fakeServer(canon(blob()), 150) // slow answer, with the OLD data
+    const rt = new DiaryRuntime(deps({ rpc: old.rpc, store }))
+    await rt.boot()
+    rt.update((d) => {
+      d.profile.name = 'Edited just now'
+    })
+    await rt.flush() // the save completes while the check is still waiting
+    await new Promise((r) => setTimeout(r, 300))
+    expect(rt.getState().offer).toBeNull() // no false "changes from another device"
+    expect(rt.getState().diary.profile.name).toBe('Edited just now')
   })
 })

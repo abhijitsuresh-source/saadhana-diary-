@@ -94,4 +94,40 @@ describe('New entry', () => {
     await user.selectOptions(screen.getByLabelText('Muhurta / sitting'), 'evening')
     expect(screen.getByLabelText('Scheduled or completed time')).toHaveValue('18:30')
   })
+
+  it('Back from a form returns to the list of entry types, and nothing is saved', async () => {
+    const { user, runtime } = await open()
+    await user.click(screen.getByText('New sankalpa'))
+    await user.type(screen.getByLabelText('Practice or mantra'), 'Half typed')
+    await user.click(screen.getByRole('button', { name: 'Back' }))
+    const dialog = screen.getByRole('dialog')
+    for (const n of ['New sankalpa', 'New sadhana', 'Random japa entry']) expect(within(dialog).getByText(n)).toBeInTheDocument()
+    expect(runtime.getState().diary.sadhanas).toHaveLength(0)
+    await user.click(within(dialog).getByText('Random japa entry'))
+    await user.click(screen.getByRole('button', { name: 'Back' })) // and back again from the japa form
+    expect(within(screen.getByRole('dialog')).getByText('New sadhana')).toBeInTheDocument()
+  })
+
+  it('editing has no Back button (there is nothing to go back to)', async () => {
+    const user = userEvent.setup()
+    function Edit() {
+      const e = useEntry()
+      return <button onClick={() => e.open({ step: 'form', kind: 'sankalpa', editId: 's1' })}>Edit it</button>
+    }
+    await renderWithDiary(<Edit />, {
+      profile: { location: 'Kochi' },
+      sadhanas: [
+        {
+          id: 's1',
+          name: 'X',
+          kind: 'sankalpa',
+          startDate: t,
+          practices: [{ id: 'p1', name: 'X', target: 1, unit: 'count', sitting: 'morning', time: '' }],
+        },
+      ],
+    })
+    await user.click(screen.getByRole('button', { name: 'Edit it' }))
+    expect(screen.queryByRole('button', { name: 'Back' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument()
+  })
 })

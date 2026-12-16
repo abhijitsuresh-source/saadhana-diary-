@@ -24,7 +24,7 @@ export function backgroundOpacity(transparency: number | string | undefined): nu
  * between screens, and it fades in instead of popping in. A picture that fails to load is simply left out.
  */
 export function Background({ profile, override }: { profile?: Profile; override?: BackgroundOverride | null }) {
-  const url = (override ? override.image : undefined) || profile?.bgImage || DEFAULT_BACKGROUND
+  const url = (override && override.image !== undefined ? override.image : profile?.bgImage) || DEFAULT_BACKGROUND
   const opacity = backgroundOpacity(override?.transparency ?? profile?.bgTransparency)
   const [loaded, setLoaded] = useState<string | null>(null)
   const [failed, setFailed] = useState<string | null>(null)

@@ -46,7 +46,7 @@ export default function Profile() {
     malaSize: String(p.malaSize ?? '108'),
     display: String(p.display || 'mala-bracket'),
   })
-  const [image, setImage] = useState(p.bgImage ?? '')
+  const [image, setImage] = useState<string | undefined>(undefined) // undefined = not touched, '' = cleared on purpose
   const [transparency, setTransparency] = useState(Number(p.bgTransparency) || 55)
   const [fileNote, setFileNote] = useState('Transparency is automatically increased so text stays readable.')
   const [message, setMessage] = useState('')
@@ -94,7 +94,7 @@ export default function Profile() {
         display: f.display,
         bgTransparency: String(transparency),
       })
-      d.profile.bgImage = image
+      if (image !== undefined) d.profile.bgImage = image
     })
     setF((x) => ({ ...x, location: place }))
     setMessage('Profile preferences saved.')
@@ -242,7 +242,7 @@ export default function Profile() {
           </div>
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-md">
             <img
-              src={image || DEFAULT_BACKGROUND}
+              src={(image === undefined ? p.bgImage : image) || DEFAULT_BACKGROUND}
               alt="Current background artwork"
               referrerPolicy="no-referrer"
               style={{ opacity: previewOpacity }}

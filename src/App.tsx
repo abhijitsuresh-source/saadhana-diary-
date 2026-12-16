@@ -5,6 +5,7 @@ import { EntryHost } from './entry/EntryHost'
 import { AppShell } from './shell/AppShell'
 import { DiaryProvider } from './store/DiaryProvider'
 import { DialogProvider } from './ui/Dialogs'
+import { Splash } from './ui/Splash'
 import type { ReactNode } from 'react'
 import Today from './pages/Today'
 
@@ -17,12 +18,10 @@ const Callback = lazy(() => import('./pages/Callback'))
 const Privacy = lazy(() => import('./pages/Legal').then((m) => ({ default: m.Privacy })))
 const Terms = lazy(() => import('./pages/Legal').then((m) => ({ default: m.Terms })))
 
-const Blank = () => <div className="min-h-screen bg-surface" />
-
 function RequireAuth({ children }: { children: ReactNode }) {
   const auth = useAuth()
   const { pathname } = useLocation()
-  if (auth.status === 'loading') return <Blank />
+  if (auth.status === 'loading') return <Splash />
   if (auth.status === 'out') return <Navigate to={`/login?next=${encodeURIComponent(pathname)}`} replace />
   return <>{children}</>
 }
@@ -57,7 +56,7 @@ export default function App() {
           <Route
             element={
               <RequireAuth>
-                <DiaryProvider fallback={<Blank />}>
+                <DiaryProvider fallback={<Splash />}>
                   <EntryHost>
                     <AppShell />
                   </EntryHost>

@@ -69,6 +69,7 @@ export function EntryHost({ children }: { children: ReactNode }) {
             category={req.category}
             editId={req.editId}
             onDone={close}
+            onBack={req.editId ? undefined : () => setReq({ step: 'choose' })}
             onCancel={close}
           />
         )}

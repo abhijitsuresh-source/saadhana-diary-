@@ -3,6 +3,7 @@ import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { safeNext, signIn } from '../auth/auth'
 import { isConfigured } from '../lib/supabase'
+import { Logo } from '../ui/Logo'
 
 export default function Login() {
   const [params] = useSearchParams()
@@ -33,7 +34,8 @@ export default function Login() {
   return (
     <main className="min-h-screen flex items-center justify-center px-md py-xl bg-surface text-on-surface font-body antialiased">
       <div className="w-full max-w-[28rem] flex flex-col gap-lg">
-        <div className="text-center flex flex-col gap-xs">
+        <div className="text-center flex flex-col items-center gap-xs">
+          <Logo size={96} />
           <h1 className="font-headline text-headline-md text-on-surface">Saadhana Diary</h1>
           <p className="font-body text-body-md text-on-surface-variant">
             {isConfigured

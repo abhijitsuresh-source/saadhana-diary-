@@ -28,3 +28,9 @@ variables under Settings → Environment Variables, then deploy. Every push to t
 ## Updating the app
 Built files get a new name whenever their content changes and are cached for a year; only `index.html` is
 re-checked on every visit. So a deploy reaches everyone on their next visit, and nobody has to clear anything.
+
+## Logo
+The lotus logo lives in `docs/brand/lotus-logo-original.png`. `python scripts/make-icons.py` regenerates every
+size from it (in-app logo, favicon, home-screen icons). Two places need the picture uploaded by hand:
+- Google Cloud → APIs & Services → OAuth consent screen → App logo: upload `docs/brand/google-consent-logo-120.png`.
+- Supabase → Authentication → Emails (only if you customise the emails).

@@ -32,12 +32,15 @@ export function EntryForm({
   category: initialCategory = 'personal',
   editId,
   onDone,
+  onBack,
   onCancel,
 }: {
   kind: EntryKind
   category?: Category
   editId?: string
   onDone: () => void
+  /** Go back to the list of entry types. Not given when editing. */
+  onBack?: () => void
   onCancel: () => void
 }) {
   const { diary, update } = useDiary()
@@ -367,6 +370,18 @@ export function EntryForm({
           {error}
         </span>
         <div className="flex items-center gap-sm ml-auto">
+          {onBack && (
+            <button
+              type="button"
+              onClick={() => {
+                dictation.stop()
+                onBack()
+              }}
+              className={BTN_SECONDARY}
+            >
+              Back
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {

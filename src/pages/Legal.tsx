@@ -1,9 +1,13 @@
 import { Link } from 'react-router-dom'
 import type { ReactNode } from 'react'
+import { Logo } from '../ui/Logo'
 
 function Page({ title, children }: { title: string; children: ReactNode }) {
   return (
     <main className="max-w-[42rem] mx-auto px-xl py-2xl font-body text-body-md text-on-surface bg-surface min-h-screen flex flex-col gap-md">
+      <Link to="/login" aria-label="Saadhana Diary" className="w-fit">
+        <Logo size={48} />
+      </Link>
       <h1 className="font-headline text-headline-lg">{title}</h1>
       <p className="text-on-surface-variant">Saadhana Diary. Last updated 12 December 2026.</p>
       {children}

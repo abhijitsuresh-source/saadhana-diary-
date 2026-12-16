@@ -6,6 +6,7 @@ import type { BackgroundOverride } from '../ui/Background'
 import { SyncChip } from '../ui/SyncChip'
 import { useDiaryState, useRuntime } from '../store/DiaryProvider'
 import { CityPrompt } from './CityPrompt'
+import { Logo } from '../ui/Logo'
 import { Header } from './Header'
 import { ProfileSetupDialog } from './ProfileSetupDialog'
 
@@ -54,7 +55,8 @@ export function AppShell() {
 
   if (phase === 'failed' && failure) {
     return (
-      <div className="max-w-[460px] mx-auto mt-[20vh] p-xl text-center flex flex-col gap-md">
+      <div className="max-w-[460px] mx-auto mt-[20vh] p-xl text-center flex flex-col items-center gap-md">
+        <Logo size={56} />
         <p className="font-body text-body-md text-on-surface">{failure.message}</p>
         <button
           type="button"

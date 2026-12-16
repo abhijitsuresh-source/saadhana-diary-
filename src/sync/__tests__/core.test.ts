@@ -66,13 +66,14 @@ describe('diary <-> rows', () => {
     expect(skipped).toBeGreaterThanOrEqual(3)
   })
 
-  it('background path is only sent while a background image is set', () => {
+  it('the saved background path does not depend on the picture having loaded', () => {
     const b = blob()
-    b.profile.bgPath = 'u/bg-1.jpg'
     expect(toRows(b).profile?.bg_path).toBeNull()
+    b.profile.bgPath = 'u/bg-1.jpg'
+    expect(toRows(b).profile?.bg_path).toBe('u/bg-1.jpg') // picture not signed yet (or offline): the path must still be kept
     b.profile.bgImage = 'https://signed.example/x'
     expect(toRows(b).profile?.bg_path).toBe('u/bg-1.jpg')
-    b.profile.bgImage = ''
+    delete b.profile.bgPath
     expect(toRows(b).profile?.bg_path).toBeNull()
   })
 })
