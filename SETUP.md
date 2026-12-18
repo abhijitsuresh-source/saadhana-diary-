@@ -34,3 +34,12 @@ The lotus logo lives in `docs/brand/lotus-logo-original.png`. `python scripts/ma
 size from it (in-app logo, favicon, home-screen icons). Two places need the picture uploaded by hand:
 - Google Cloud → APIs & Services → OAuth consent screen → App logo: upload `docs/brand/google-consent-logo-120.png`.
 - Supabase → Authentication → Emails (only if you customise the emails).
+
+## Privacy lock
+Profile → Privacy lock sets a passcode that must be entered before the diary is shown, on every device. Only a salted hash is saved.
+If it is forgotten, reset it in Supabase → SQL Editor (use your own user id):
+
+    update public.profiles set extra = extra - 'lock' where user_id = 'YOUR-USER-ID';
+
+To stop strangers making their own accounts, switch off "Allow new users to sign up" in Supabase → Authentication → Sign In / Providers
+once your own account exists. Every account already only sees its own rows.
