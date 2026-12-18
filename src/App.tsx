@@ -2,6 +2,7 @@ import { lazy } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './auth/AuthProvider'
 import { EntryHost } from './entry/EntryHost'
+import { LockGate } from './shell/LockGate'
 import { AppShell } from './shell/AppShell'
 import { DiaryProvider } from './store/DiaryProvider'
 import { DialogProvider } from './ui/Dialogs'
@@ -57,9 +58,11 @@ export default function App() {
             element={
               <RequireAuth>
                 <DiaryProvider fallback={<Splash />}>
-                  <EntryHost>
-                    <AppShell />
-                  </EntryHost>
+                  <LockGate>
+                    <EntryHost>
+                      <AppShell />
+                    </EntryHost>
+                  </LockGate>
                 </DiaryProvider>
               </RequireAuth>
             }

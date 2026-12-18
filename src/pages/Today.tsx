@@ -77,7 +77,7 @@ export default function Today() {
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-xl items-start">
-        <section aria-labelledby="today-progress-heading" className="lg:col-span-7 flex flex-col gap-lg">
+        <section aria-labelledby="today-progress-heading" className="lg:col-span-7 flex flex-col gap-lg scroll-panel">
           <h2 id="today-progress-heading" className="font-headline text-headline-md text-on-surface">
             Today’s Saadhana
           </h2>
@@ -172,7 +172,7 @@ export default function Today() {
           )}
         </section>
 
-        <section aria-labelledby="calendar-heading" className="lg:col-span-5 flex flex-col gap-lg">
+        <section aria-labelledby="calendar-heading" className="lg:col-span-5 flex flex-col gap-lg scroll-panel">
           <div className="flex items-baseline justify-between gap-sm">
             <h2 id="calendar-heading" className="font-headline text-headline-md text-on-surface">
               Sankalpa calendar

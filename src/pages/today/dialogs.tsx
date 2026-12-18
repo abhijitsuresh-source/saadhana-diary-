@@ -66,12 +66,18 @@ export function AdjustDialog({
   profile,
   onSave,
   onClose,
+  when = 'today',
+  onClear,
 }: {
   practice: Practice
   current: { count: number; time: string } | null
   profile: Profile
   onSave: (r: AdjustResult) => void
   onClose: () => void
+  /** Wording for the day being edited. */
+  when?: string
+  /** Given when there is a log that can be removed. */
+  onClear?: () => void
 }) {
   const size = malaSizeOf(profile)
   const [unit, setUnit] = useState<'mala' | 'count'>(practice.unit === 'mala' ? 'mala' : 'count')
@@ -96,7 +102,7 @@ export function AdjustDialog({
       <div className="py-md flex flex-col gap-md">
         <div className="flex items-center justify-between gap-md">
           <div>
-            <span className="font-body text-body-md text-on-surface block">Count completed today</span>
+            <span className="font-body text-body-md text-on-surface block">Count completed {when}</span>
             <span className="font-body text-body-sm text-on-surface-variant block">{preview}</span>
           </div>
           <div className="flex items-center gap-xs">
@@ -175,6 +181,11 @@ export function AdjustDialog({
         </div>
       </div>
       <ModalFooter>
+        {onClear && (
+          <button type="button" className={BTN_SECONDARY} onClick={onClear}>
+            Clear entry
+          </button>
+        )}
         <button type="button" className={BTN_DANGER_SOFT} onClick={() => onSave({ unit, log: { status: 'skipped', count: 0 } })}>
           Mark skipped
         </button>

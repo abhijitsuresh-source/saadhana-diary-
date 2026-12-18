@@ -30,6 +30,15 @@ export interface Practice extends Unknown {
   time: string
 }
 
+/** How often a sadhana falls due, between its start and end dates. Absent means every day. */
+export interface Frequency extends Unknown {
+  type: 'daily' | 'weekdays' | 'interval'
+  /** For 'weekdays': 0 = Sunday ... 6 = Saturday. */
+  days?: number[]
+  /** For 'interval': every N days, counted from the start date. */
+  every?: number
+}
+
 export interface Sadhana extends Unknown {
   id: string
   name: string
@@ -41,6 +50,7 @@ export interface Sadhana extends Unknown {
   purpose?: string
   group?: string
   tithis?: number[]
+  frequency?: Frequency
   totalTarget?: number
   completedOn?: ISODate
   autoDone?: boolean

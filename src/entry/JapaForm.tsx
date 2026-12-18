@@ -10,11 +10,13 @@ import { SegmentedGrid } from '../ui/Segmented'
 import { appendText, useDictation } from './useDictation'
 
 /** A quick one-off japa or experience note. */
-export function JapaForm({ onBack, onSaved }: { onBack: () => void; onSaved: () => void }) {
+export function JapaForm({ onBack, onSaved, editId }: { onBack: () => void; onSaved: () => void; editId?: string }) {
   const { diary, update } = useDiary()
-  const count = useCountField(malaSizeOf(diary.profile), 0, 'count')
-  const [mantra, setMantra] = useState('')
-  const [note, setNote] = useState('')
+  const old = editId ? diary.entries.find((e) => e.id === editId) : undefined
+  const count = useCountField(malaSizeOf(diary.profile), old?.count ?? 0, 'count')
+  const [mantra, setMantra] = useState(old?.mantra ?? '')
+  const [note, setNote] = useState(old?.note ?? '')
+  const [date, setDate] = useState(old?.date ?? today())
   const [mode, setMode] = useState<'type' | 'dictate'>('type')
   const dictation = useDictation((t) => setNote((n) => appendText(n, t)))
 
@@ -28,7 +30,10 @@ export function JapaForm({ onBack, onSaved }: { onBack: () => void; onSaved: () 
     dictation.stop()
     if (!count.count && !mantra.trim() && !note.trim()) return
     update((d) => {
-      d.entries.push({ id: newId(), date: today(), count: count.count || undefined, mantra: mantra.trim(), note: note.trim() })
+      const next = { date: date || today(), count: count.count || undefined, mantra: mantra.trim(), note: note.trim() }
+      const e = old ? d.entries.find((x) => x.id === old.id) : undefined
+      if (e) Object.assign(e, next)
+      else d.entries.push({ id: newId(), ...next })
     })
     onSaved()
   }
@@ -69,6 +74,10 @@ export function JapaForm({ onBack, onSaved }: { onBack: () => void; onSaved: () 
         placeholder={(u) => (u === 'mala' ? 'e.g. 1' : 'e.g. 108')}
       />
       <label className="flex flex-col gap-xs">
+        <span className={LABEL}>Date</span>
+        <input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} className={INPUT} />
+      </label>
+      <label className="flex flex-col gap-xs">
         <span className={LABEL}>Mantra chanted or recited (optional)</span>
         <input
           type="text"
@@ -97,7 +106,7 @@ export function JapaForm({ onBack, onSaved }: { onBack: () => void; onSaved: () 
             onBack()
           }}
         >
-          Back
+          {editId ? 'Cancel' : 'Back'}
         </button>
         <button type="submit" className={BTN_PRIMARY}>
           Save entry

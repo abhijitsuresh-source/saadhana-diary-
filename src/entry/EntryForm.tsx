@@ -1,16 +1,16 @@
 import { useMemo, useState } from 'react'
-import { addDays, clock, newId, today } from '../domain/dates'
+import { addDays, clock, newId, shortDate, today } from '../domain/dates'
 import { malaSizeOf } from '../domain/format'
 import { dayInfo } from '../domain/panchang'
-import { SITTING_KEYS, TITHIS, USUAL_TIME } from '../domain/schedule'
+import { SITTING_KEYS, TITHIS, USUAL_TIME, WEEKDAY_SHORT, nthOccurrence } from '../domain/schedule'
 import type { SittingKey } from '../domain/schedule'
 import { spanText } from '../domain/panchang'
-import type { Sadhana } from '../domain/types'
+import type { Frequency, Sadhana } from '../domain/types'
 import { useDiary } from '../store/DiaryProvider'
 import { BTN_PRIMARY, BTN_SECONDARY, HINT, INPUT, INPUT_MONO, LABEL } from '../ui/classes'
 import { CountField, useCountField } from '../ui/CountField'
 import { Segmented } from '../ui/Segmented'
-import { buildSadhana, categoryOf } from './build'
+import { buildSadhana, categoryOf, cleanFrequency } from './build'
 import type { Category, EntryKind } from './build'
 import { appendText, useDictation } from './useDictation'
 
@@ -67,6 +67,8 @@ export function EntryForm({
   const [festival, setFestival] = useState(editing?.kind === 'festival' ? editing.name : '')
   const [sangha, setSangha] = useState(editing?.group ?? '')
   const [tithis, setTithis] = useState<number[]>(editing?.tithis ?? [])
+  const [freq, setFreq] = useState<Frequency>(editing?.frequency ?? { type: 'daily' })
+  const [occurrences, setOccurrences] = useState('')
   const [noteMode, setNoteMode] = useState<'type' | 'dictate'>('type')
   const [error, setError] = useState('')
   const dictation = useDictation((x) => setNotes((n) => appendText(n, x)))
@@ -98,6 +100,15 @@ export function EntryForm({
     setTime(USUAL_TIME[s as SittingKey] ?? time)
   }
   const toggleTithi = (i: number) => setTithis((cur) => (cur.includes(i) ? cur.filter((x) => x !== i) : [...cur, i].sort((a, b) => a - b)))
+  const toggleDay = (d: number) =>
+    setFreq((f) => {
+      const days = f.days ?? []
+      return { type: 'weekdays', days: days.includes(d) ? days.filter((x) => x !== d) : [...days, d] }
+    })
+  const lastSitting = useMemo(() => {
+    const n = parseInt(occurrences, 10)
+    return n > 0 ? nthOccurrence(cleanFrequency(freq), kind === 'sankalpa' ? startDate : (editing?.startDate ?? t), n) : null
+  }, [occurrences, freq, startDate, kind, editing, t])
   const pickMode = (m: 'type' | 'dictate') => {
     setNoteMode(m)
     if (m === 'dictate') dictation.start()
@@ -122,6 +133,8 @@ export function EntryForm({
         endDate,
         quiet,
         tithis,
+        frequency: freq,
+        occurrences: parseInt(occurrences, 10) || 0,
         totalTarget: total.count,
         festival,
         sangha,
@@ -276,6 +289,84 @@ export function EntryForm({
             <span className="font-body text-body-sm text-on-surface">If skipped on a day, do not highlight as missed</span>
           </label>
         </div>
+      )}
+
+      {!(kind === 'sankalpa' && category === 'tithi') && (
+        <fieldset className="bg-surface-container-low rounded-md p-md border border-outline-variant flex flex-col gap-sm">
+          <legend className={`${LABEL} px-xs`}>How often</legend>
+          <div className="grid grid-cols-3 gap-xs">
+            {(
+              [
+                ['daily', 'Every day'],
+                ['weekdays', 'Chosen days'],
+                ['interval', 'Every N days'],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={freq.type === value}
+                onClick={() =>
+                  setFreq(value === 'daily' ? { type: 'daily' } : value === 'weekdays' ? { type: 'weekdays', days: freq.days ?? [] } : { type: 'interval', every: freq.every ?? 2 })
+                }
+                className={`px-sm py-xs rounded border font-label text-label-lg ${freq.type === value ? 'bg-surface-container-lowest border-primary' : 'bg-surface border-outline-variant hover:bg-surface-container'}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {freq.type === 'weekdays' && (
+            <div role="group" aria-label="Days of the week" className="flex flex-wrap gap-xs">
+              {WEEKDAY_SHORT.map((n, i) => (
+                <button
+                  key={n}
+                  type="button"
+                  aria-pressed={!!freq.days?.includes(i)}
+                  onClick={() => toggleDay(i)}
+                  className={`w-12 py-xs rounded border font-label text-label-lg ${freq.days?.includes(i) ? 'bg-primary text-on-primary border-primary' : 'bg-surface border-outline-variant hover:bg-surface-container'}`}
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
+          )}
+          {freq.type === 'interval' && (
+            <label className="flex items-center gap-sm font-body text-body-md">
+              Every
+              <input
+                type="number"
+                min={2}
+                max={365}
+                value={freq.every ?? 2}
+                onChange={(e) => setFreq({ type: 'interval', every: parseInt(e.target.value, 10) || 2 })}
+                className={`${INPUT_MONO} w-20`}
+                aria-label="Days between sittings"
+              />
+              days, counted from the start date
+            </label>
+          )}
+          <label className="flex flex-wrap items-center gap-sm font-body text-body-md">
+            Stop after
+            <input
+              type="number"
+              min={1}
+              max={3650}
+              value={occurrences}
+              onChange={(e) => setOccurrences(e.target.value)}
+              placeholder="–"
+              className={`${INPUT_MONO} w-20`}
+              aria-label="Number of sittings before it ends"
+            />
+            sittings (optional)
+          </label>
+          <p className={HINT}>
+            {lastSitting
+              ? `The last sitting is on ${shortDate(lastSitting)}. This replaces the end date.`
+              : freq.type === 'weekdays'
+                ? 'For example, pick Thursday and stop after 16 sittings for a 16-week vow.'
+                : 'Leave “Stop after” empty to run until the end date, or without end.'}
+          </p>
+        </fieldset>
       )}
 
       <div>

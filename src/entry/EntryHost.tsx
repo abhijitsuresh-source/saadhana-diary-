@@ -6,7 +6,7 @@ import { EntryForm } from './EntryForm'
 import { JapaForm } from './JapaForm'
 import type { Category, EntryKind } from './build'
 
-export type EntryRequest = { step: 'choose' } | { step: 'japa' } | { step: 'form'; kind: EntryKind; category?: Category; editId?: string }
+export type EntryRequest = { step: 'choose' } | { step: 'japa'; editId?: string } | { step: 'form'; kind: EntryKind; category?: Category; editId?: string }
 
 interface Api {
   open: (r?: EntryRequest) => void
@@ -34,8 +34,8 @@ export function EntryHost({ children }: { children: ReactNode }) {
   const close = useCallback(() => setReq(null), [])
   const api = useMemo(() => ({ open, close }), [open, close])
 
-  const editing = req?.step === 'form' && !!req.editId
-  const title = req?.step === 'japa' ? 'Random japa entry' : editing ? 'Edit' : 'New entry'
+  const editing = (req?.step === 'form' || req?.step === 'japa') && !!req.editId
+  const title = req?.step === 'japa' ? (editing ? 'Edit japa entry' : 'Random japa entry') : editing ? 'Edit' : 'New entry'
   const subtitle =
     req?.step === 'choose' ? 'Choose what you want to note.' : req?.step === 'japa' ? 'Type or dictate your note.' : undefined
 
@@ -61,7 +61,9 @@ export function EntryHost({ children }: { children: ReactNode }) {
             ))}
           </div>
         )}
-        {req?.step === 'japa' && <JapaForm onBack={() => setReq({ step: 'choose' })} onSaved={close} />}
+        {req?.step === 'japa' && (
+          <JapaForm key={req.editId ?? 'new'} editId={req.editId} onBack={req.editId ? close : () => setReq({ step: 'choose' })} onSaved={close} />
+        )}
         {req?.step === 'form' && (
           <EntryForm
             key={req.editId ?? req.kind + (req.category ?? '')}

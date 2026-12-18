@@ -1,6 +1,6 @@
-import { addDays, today as todayIST } from './dates'
+import { addDays, between, today as todayIST } from './dates'
 import { dayInfo } from './panchang'
-import type { DayLog, Diary, ISODate, Sadhana } from './types'
+import type { DayLog, Diary, Frequency, ISODate, Sadhana } from './types'
 
 export const SHUKLA = [
   'Pratipada',
@@ -84,11 +84,43 @@ export function tithiHit(s: Sadhana, date: ISODate, location: string | undefined
   return (next - now + 30) % 30 === 2 && tithis.includes((now + 1) % 30)
 }
 
+export const WEEKDAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const WEEKDAY_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+/** 0 = Sunday. */
+export const weekdayOf = (date: ISODate): number => new Date(date + 'T00:00:00Z').getUTCDay()
+
+/** Does the repeat rule (every day, chosen weekdays, every N days) include this date? Dates are not range-checked here. */
+export function onFrequency(f: Frequency | undefined, start: ISODate, date: ISODate): boolean {
+  if (!f || f.type === 'daily') return true
+  if (f.type === 'weekdays') return !f.days?.length || f.days.includes(weekdayOf(date))
+  if (f.type === 'interval') return between(start, date) % Math.max(1, Math.floor(f.every || 1)) === 0
+  return true
+}
+
+/** 'Every Thursday', 'Every Mon, Wed', 'Every 3 days'; empty for every day. */
+export function frequencyText(f: Frequency | undefined): string {
+  if (!f || f.type === 'daily') return ''
+  if (f.type === 'interval') return (f.every ?? 1) <= 1 ? '' : `Every ${f.every} days`
+  const days = [...(f.days ?? [])].sort((a, b) => a - b)
+  if (!days.length || days.length === 7) return ''
+  return 'Every ' + (days.length === 1 ? WEEKDAY_LONG[days[0]!] : days.map((d) => WEEKDAY_SHORT[d]).join(', '))
+}
+
+/** The date of the nth sitting (1-based) under a repeat rule, counting from `start`. Null if it never gets there. */
+export function nthOccurrence(f: Frequency | undefined, start: ISODate, n: number): ISODate | null {
+  let seen = 0
+  for (let i = 0, d = start; i < 3700; i++, d = addDays(start, i)) {
+    if (onFrequency(f, start, d) && ++seen === n) return d
+  }
+  return null
+}
+
 /** Is the sadhana scheduled on this date? */
 export const isDue = (s: Sadhana, date: ISODate, location: string | undefined): boolean =>
   date >= s.startDate &&
   (!s.endDate || date <= s.endDate) &&
   (!s.completedOn || date <= s.completedOn) &&
+  onFrequency(s.frequency, s.startDate, date) &&
   (!s.tithis || !s.tithis.length || tithiHit(s, date, location))
 
 export const isFinished = (s: Sadhana, today: ISODate = todayIST()): boolean => !!s.completedOn || (!!s.endDate && s.endDate < today)

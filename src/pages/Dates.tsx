@@ -57,7 +57,7 @@ export default function Dates() {
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-xl items-start">
-        <section className="lg:col-span-7 flex flex-col gap-lg">
+        <section className="lg:col-span-7 flex flex-col gap-lg scroll-panel">
           <article className={CARD}>
             <div className="flex items-center justify-between gap-sm pb-sm border-b border-outline-variant">
               <div className="flex flex-wrap items-center gap-x-md gap-y-xs">
@@ -98,7 +98,7 @@ export default function Dates() {
           </article>
         </section>
 
-        <section className="lg:col-span-5 flex flex-col gap-lg">
+        <section className="lg:col-span-5 flex flex-col gap-lg scroll-panel">
           <article className={CARD}>
             <div className="flex items-baseline justify-between gap-sm pb-sm border-b border-outline-variant">
               <h2 className="font-title text-title-md text-on-surface">Upcoming special dates</h2>

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { between, dayMonthYear, shortDate } from '../domain/dates'
 import { formatCount, num } from '../domain/format'
-import { KIND_LONG, SITTING_LONG, TITHIS, doneOn, dueDays, isFinished, totalDone } from '../domain/schedule'
+import { KIND_LONG, SITTING_LONG, TITHIS, doneOn, dueDays, frequencyText, isFinished, totalDone } from '../domain/schedule'
 import { hhmm12 } from '../domain/dates'
 import type { Diary, Sadhana } from '../domain/types'
 import { useEntry } from '../entry/EntryHost'
@@ -47,6 +47,7 @@ function Card({ s, state, diary, date }: { s: Sadhana; state: State; diary: Diar
         `Target ${formatCount(p.target, p.unit, diary.profile)} · ${p.name}`,
         s.purpose,
         s.group && `With ${s.group}`,
+        frequencyText(s.frequency),
         s.tithis?.length ? s.tithis.map((i) => TITHIS[i]).join(', ') : '',
       ]
         .filter(Boolean)
@@ -119,11 +120,9 @@ function Card({ s, state, diary, date }: { s: Sadhana; state: State; diary: Diar
       <div className="flex items-center justify-between gap-sm pt-sm border-t border-outline-variant">
         <span className="font-body text-body-sm text-on-surface-variant tabular-nums">{info}</span>
         <span className="flex flex-wrap gap-xs justify-end">
-          {state !== 'completed' && (
-            <button type="button" className={ACTION} onClick={() => entry.open({ step: 'form', kind: 'sankalpa', editId: s.id })}>
-              Edit
-            </button>
-          )}
+          <button type="button" className={ACTION} onClick={() => entry.open({ step: 'form', kind: 'sankalpa', editId: s.id })}>
+            Edit
+          </button>
           {state === 'ongoing' && (
             <button type="button" className={ACTION} onClick={() => void complete()}>
               Complete
@@ -204,55 +203,50 @@ export default function Sankalpas() {
         </div>
       </section>
 
-      {show('ongoing') && (
-        <section className="flex flex-col gap-lg">
-          <div className="flex flex-wrap items-baseline justify-between gap-sm">
-            <h2 className="font-headline text-headline-md text-on-surface">Ongoing</h2>
-            <div className="flex items-center gap-md">
-              <span className="font-body text-body-sm text-on-surface-variant">
-                {groups.ongoing.length} active commitment{groups.ongoing.length === 1 ? '' : 's'}
-              </span>
+      <div className={`grid grid-cols-1 gap-xl items-start ${filter === 'all' ? 'lg:grid-cols-3' : ''}`}>
+        {show('ongoing') && (
+          <section className="flex flex-col gap-md scroll-panel">
+            <div className="flex flex-wrap items-baseline justify-between gap-sm sticky top-0 z-[1] bg-surface/90 backdrop-blur-sm py-xs">
+              <h2 className="font-headline text-headline-md text-on-surface">Ongoing</h2>
               <button
                 type="button"
                 className="font-label text-label-lg text-primary hover:underline"
                 onClick={() => entry.open({ step: 'form', kind: 'sankalpa', category: 'festival' })}
               >
-                + Add festival / collective sankalpa
+                + Add festival / collective
               </button>
             </div>
-          </div>
-          {groups.ongoing.length ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-lg">
-              {groups.ongoing.map((s) => (
-                <Card key={s.id} s={s} state="ongoing" diary={diary} date={date} />
-              ))}
-            </div>
-          ) : (
-            empty('ongoing')
-          )}
-        </section>
-      )}
-
-      {(show('upcoming') || show('completed')) && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-xl items-start">
-          {show('upcoming') && (
-            <section className="flex flex-col gap-md">
-              <h2 className="font-headline text-headline-md text-on-surface">Upcoming</h2>
-              {groups.upcoming.length
-                ? groups.upcoming.map((s) => <Card key={s.id} s={s} state="upcoming" diary={diary} date={date} />)
-                : empty('upcoming')}
-            </section>
-          )}
-          {show('completed') && (
-            <section className="flex flex-col gap-md">
-              <h2 className="font-headline text-headline-md text-on-surface">Completed</h2>
-              {groups.completed.length
-                ? groups.completed.map((s) => <Card key={s.id} s={s} state="completed" diary={diary} date={date} />)
-                : empty('completed')}
-            </section>
-          )}
-        </div>
-      )}
+            <span className="font-body text-body-sm text-on-surface-variant">
+              {groups.ongoing.length} active commitment{groups.ongoing.length === 1 ? '' : 's'}
+            </span>
+            {groups.ongoing.length ? (
+              <div className={`grid grid-cols-1 gap-lg ${filter === 'all' ? '' : 'md:grid-cols-2'}`}>
+                {groups.ongoing.map((s) => (
+                  <Card key={s.id} s={s} state="ongoing" diary={diary} date={date} />
+                ))}
+              </div>
+            ) : (
+              empty('ongoing')
+            )}
+          </section>
+        )}
+        {show('upcoming') && (
+          <section className="flex flex-col gap-md scroll-panel">
+            <h2 className="font-headline text-headline-md text-on-surface sticky top-0 z-[1] bg-surface/90 backdrop-blur-sm py-xs">Upcoming</h2>
+            {groups.upcoming.length
+              ? groups.upcoming.map((s) => <Card key={s.id} s={s} state="upcoming" diary={diary} date={date} />)
+              : empty('upcoming')}
+          </section>
+        )}
+        {show('completed') && (
+          <section className="flex flex-col gap-md scroll-panel">
+            <h2 className="font-headline text-headline-md text-on-surface sticky top-0 z-[1] bg-surface/90 backdrop-blur-sm py-xs">Completed</h2>
+            {groups.completed.length
+              ? groups.completed.map((s) => <Card key={s.id} s={s} state="completed" diary={diary} date={date} />)
+              : empty('completed')}
+          </section>
+        )}
+      </div>
     </main>
   )
 }

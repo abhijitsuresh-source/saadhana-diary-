@@ -5,6 +5,17 @@
    Design tokens. These are the exact values from the original site, so the
    rebuilt app looks the same. Change a token here and it changes everywhere.
    --------------------------------------------------------------------------- */
+/* A section that scrolls on its own on wide screens, so only that part moves. On phones the page scrolls as usual. */
+@utility scroll-panel {
+  @media (min-width: 64rem) {
+    max-height: max(20rem, calc(100dvh - 15rem));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    padding-right: 0.25rem;
+  }
+}
+
 @theme {
   --color-surface: #f9f9f6;
   --color-surface-container: #ecece7;

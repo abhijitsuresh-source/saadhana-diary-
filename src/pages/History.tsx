@@ -6,6 +6,10 @@ import { SITTING_LONG, doneOn, isDue } from '../domain/schedule'
 import type { ISODate } from '../domain/types'
 import { useDiary } from '../store/DiaryProvider'
 import { CARD } from '../ui/classes'
+import { useDialogs } from '../ui/Dialogs'
+import { useEntry } from '../entry/EntryHost'
+import { AdjustDialog } from './today/dialogs'
+import type { Practice, Sadhana } from '../domain/types'
 import { MonthCalendar, MonthNav } from '../ui/MonthCalendar'
 import { useToday } from '../ui/useToday'
 
@@ -14,14 +18,19 @@ type Filter = 'all' | 'completed' | 'missed'
 const DOT: Record<string, string> = { completed: 'bg-primary', missed: 'bg-tertiary', upcoming: 'bg-outline', today: 'bg-primary' }
 const BADGE: Record<string, string> = { completed: 'Completed', missed: 'Missed', today: 'Today', upcoming: 'Upcoming' }
 
-function Row({ name, sub, value }: { name: string; sub: string; value: string }) {
+const MINI = 'px-sm py-0.5 rounded border border-outline-variant font-body text-body-sm text-on-surface-variant hover:bg-surface-container-low'
+
+function Row({ name, sub, value, actions }: { name: string; sub: string; value: string; actions?: React.ReactNode }) {
   return (
     <div className="py-sm first:pt-0 last:pb-0 flex items-center justify-between gap-md">
       <div>
         <span className="font-body text-body-md text-on-surface block">{name}</span>
         <span className="font-body text-body-sm text-on-surface-variant block">{sub}</span>
       </div>
-      <span className="font-mono text-mono-md text-on-surface tabular-nums text-right">{value}</span>
+      <div className="flex items-center gap-sm shrink-0">
+        <span className="font-mono text-mono-md text-on-surface tabular-nums text-right">{value}</span>
+        {actions}
+      </div>
     </div>
   )
 }
@@ -32,6 +41,9 @@ export default function History() {
   const [month, setMonth] = useState(date.slice(0, 7))
   const [selected, setSelected] = useState<ISODate | null>(null)
   const [filter, setFilter] = useState<Filter>('all')
+  const entry = useEntry()
+  const { confirm } = useDialogs()
+  const [adjusting, setAdjusting] = useState<{ s: Sadhana; p: Practice } | null>(null)
   const sel = selected ?? date
   const loc = diary.profile.location
 
@@ -129,7 +141,7 @@ export default function History() {
           </article>
         </section>
 
-        <section className="lg:col-span-5 flex flex-col gap-lg">
+        <section className="lg:col-span-5 flex flex-col gap-lg scroll-panel">
           <article className={CARD}>
             <header className="flex items-start justify-between gap-md pb-sm border-b border-outline-variant">
               <div>
@@ -146,8 +158,8 @@ export default function History() {
                 </span>
               )}
             </header>
-            <div className="divide-y divide-outline-variant max-h-[300px] overflow-y-auto pr-xs">
-              {due.map(({ p }) => {
+            <div className="divide-y divide-outline-variant">
+              {due.map(({ s, p }) => {
                 const l = diary.logs[sel]?.[p.id]
                 const sub = `${SITTING_LONG[p.sitting]} · ${l ? (l.status === 'done' ? (l.time ? 'Logged ' + hhmm12(l.time) : 'Logged') : 'Skipped') : 'Not logged'}`
                 const canFill = sel <= date && l?.status !== 'done'
@@ -157,24 +169,50 @@ export default function History() {
                       <span className="font-body text-body-md text-on-surface block">{p.name}</span>
                       <span className="font-body text-body-sm text-on-surface-variant block">{sub}</span>
                     </div>
-                    {canFill ? (
-                      <button
-                        type="button"
-                        onClick={() => markDone(p.id, p.target)}
-                        className="px-sm py-xs rounded border border-outline-variant font-body text-body-sm hover:bg-surface-container-low"
-                      >
-                        Mark done
-                      </button>
-                    ) : (
-                      <span className="font-mono text-mono-md text-on-surface tabular-nums">
-                        {l?.status === 'done' ? String(l.count) : ''}
-                      </span>
-                    )}
+                    <div className="flex items-center gap-sm shrink-0">
+                      {canFill ? (
+                        <button type="button" onClick={() => markDone(p.id, p.target)} className={MINI}>
+                          Mark done
+                        </button>
+                      ) : (
+                        <span className="font-mono text-mono-md text-on-surface tabular-nums">
+                          {l?.status === 'done' ? String(l.count) : ''}
+                        </span>
+                      )}
+                      {sel <= date && (
+                        <button type="button" onClick={() => setAdjusting({ s, p })} className={MINI} aria-label={`Edit ${p.name}`}>
+                          Edit
+                        </button>
+                      )}
+                    </div>
                   </div>
                 )
               })}
               {notes.map((e) => (
-                <Row key={e.id} name={e.mantra || 'Note'} sub={e.note || 'Random japa entry'} value={e.count ? String(e.count) : ''} />
+                <Row
+                  key={e.id}
+                  name={e.mantra || 'Note'}
+                  sub={e.note || 'Random japa entry'}
+                  value={e.count ? String(e.count) : ''}
+                  actions={
+                    <>
+                      <button type="button" className={MINI} onClick={() => entry.open({ step: 'japa', editId: e.id })}>
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        className={MINI}
+                        onClick={() =>
+                          void confirm({ title: 'Delete this entry?', message: 'This cannot be undone.', confirmLabel: 'Delete' }).then(
+                            (yes) => yes && update((d) => void (d.entries = d.entries.filter((x) => x.id !== e.id))),
+                          )
+                        }
+                      >
+                        Delete
+                      </button>
+                    </>
+                  }
+                />
               ))}
               {!due.length && !notes.length && (
                 <p className="font-body text-body-sm text-on-surface-variant py-sm">Nothing recorded for this date.</p>
@@ -237,6 +275,34 @@ export default function History() {
           </article>
         </div>
       </section>
+      {adjusting && (
+        <AdjustDialog
+          key={adjusting.p.id + sel}
+          practice={adjusting.p}
+          profile={diary.profile}
+          when={sel === date ? 'today' : 'on this day'}
+          current={diary.logs[sel]?.[adjusting.p.id] ? { count: diary.logs[sel]![adjusting.p.id]!.count, time: diary.logs[sel]![adjusting.p.id]!.time } : null}
+          onClear={
+            diary.logs[sel]?.[adjusting.p.id]
+              ? () => {
+                  const id = adjusting.p.id
+                  update((d) => void delete d.logs[sel]?.[id])
+                  setAdjusting(null)
+                }
+              : undefined
+          }
+          onClose={() => setAdjusting(null)}
+          onSave={({ unit, log }) => {
+            const { s, p } = adjusting
+            update((d) => {
+              const dp = d.sadhanas.find((x) => x.id === s.id)?.practices.find((x) => x.id === p.id)
+              if (dp) dp.unit = unit
+              ;(d.logs[sel] ??= {})[p.id] = log as never
+            })
+            setAdjusting(null)
+          }}
+        />
+      )}
     </main>
   )
 }

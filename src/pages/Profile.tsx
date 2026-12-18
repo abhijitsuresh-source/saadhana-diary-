@@ -8,6 +8,7 @@ import { BTN_PRIMARY, BTN_SECONDARY, CARD, HINT, INPUT, INPUT_MONO, LABEL } from
 import { DEFAULT_BACKGROUND, backgroundOpacity, useBackgroundPreview } from '../ui/Background'
 import { Icon } from '../ui/Icon'
 import { AccountCard } from './profile/AccountCard'
+import { PrivacyCard } from './profile/PrivacyCard'
 
 /** Shrink a chosen picture to at most 1400 pixels wide, as a JPEG, so uploads stay small. */
 function shrinkImage(file: File): Promise<string> {
@@ -289,6 +290,8 @@ export default function Profile() {
           </div>
         </article>
       </form>
+
+      <PrivacyCard />
 
       <AccountCard />
 
